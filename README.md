@@ -41,7 +41,7 @@ flowchart LR
 ### Setup with `uv` (recommended)
 
 ```bash
-git clone https://github.com/<your-username>/grok-live-mcp.git
+git clone https://github.com/<olivia-1106>/grok-live-mcp.git
 cd grok-live-mcp
 cp .env.example .env
 # Edit .env and set XAI_API_KEY
