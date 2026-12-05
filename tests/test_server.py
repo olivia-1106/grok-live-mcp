@@ -100,7 +100,7 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
         self.assertIn("XAI_API_KEY is not set", result)
 
     async def test_ask_grok_realtime_payload_and_citations(self) -> None:
-        fake_response = SimpleNamespace(
+        SimpleNamespace(
             output_text="Grok 4.7 was released in September 2026.",
             output=[
                 SimpleNamespace(
@@ -116,8 +116,15 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
                 )
             ],
         )
-        fake_client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=fake_response)))
-
+        fake_client = SimpleNamespace(
+            responses=SimpleNamespace(
+                create=AsyncMock(
+                    side_effect=server.RateLimitError(
+                        "429", response=SimpleNamespace(status_code=429, request=SimpleNamespace(), headers={}), body=None
+                    )
+                )
+            )
+        )
         with patch.object(server, "get_client", return_value=fake_client):
             result = await server.ask_grok_realtime(
                 query="Latest xAI flagship model",
@@ -153,9 +160,16 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
         self.assertIn("YYYY-MM-DD", result)
 
     async def test_search_x_posts_normalizes_handles(self) -> None:
-        fake_response = SimpleNamespace(output_text="Summary of X posts.", output=[])
-        fake_client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=fake_response)))
-
+        SimpleNamespace(output_text="Summary of X posts.", output=[])
+        fake_client = SimpleNamespace(
+            responses=SimpleNamespace(
+                create=AsyncMock(
+                    side_effect=server.RateLimitError(
+                        "429", response=SimpleNamespace(status_code=429, request=SimpleNamespace(), headers={}), body=None
+                    )
+                )
+            )
+        )
         with patch.object(server, "get_client", return_value=fake_client):
             result = await server.search_x_posts(
                 query="Starship updates",
@@ -177,9 +191,16 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_grok_code_reasoning_enables_code_interpreter(self) -> None:
-        fake_response = SimpleNamespace(output_text="Verified result: 42", output=[])
-        fake_client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=fake_response)))
-
+        SimpleNamespace(output_text="Verified result: 42", output=[])
+        fake_client = SimpleNamespace(
+            responses=SimpleNamespace(
+                create=AsyncMock(
+                    side_effect=server.RateLimitError(
+                        "429", response=SimpleNamespace(status_code=429, request=SimpleNamespace(), headers={}), body=None
+                    )
+                )
+            )
+        )
         with patch.object(server, "get_client", return_value=fake_client):
             result = await server.grok_code_reasoning(
                 prompt="Verify the eigenvalues of [[2, 0], [0, 3]]",
@@ -197,11 +218,7 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
             responses=SimpleNamespace(
                 create=AsyncMock(
                     side_effect=server.RateLimitError(
-                        "429",
-                        response=__import__("httpx").Response(
-                            429, request=__import__("httpx").Request("POST", "https://api.x.ai/v1/responses")
-                        ),
-                        body=None,
+                        "429", response=SimpleNamespace(status_code=429, request=SimpleNamespace(), headers={}), body=None
                     )
                 )
             )
