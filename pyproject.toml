@@ -28,7 +28,7 @@ grok-live-mcp = "src.server:main"
 packages = ["src"]
 
 [tool.ruff]
-line-length = 110
+line-length = 130
 target-version = "py310"
 
 [tool.ruff.lint]

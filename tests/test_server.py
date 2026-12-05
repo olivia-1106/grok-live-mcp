@@ -193,9 +193,7 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(call_kwargs["tools"], [{"type": "code_interpreter"}])
 
     async def test_rate_limit_error_handled_gracefully(self) -> None:
-        fake_client = SimpleNamespace(
-            responses=SimpleNamespace(create=AsyncMock(side_effect=server.RateLimitError("429")))
-        )
+        fake_client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(side_effect=server.RateLimitError("429"))))
         with patch.object(server, "get_client", return_value=fake_client):
             result = await server.ask_grok_realtime("Check status")
         self.assertIn("Rate Limit Error", result)

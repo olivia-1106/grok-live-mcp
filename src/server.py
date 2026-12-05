@@ -16,7 +16,14 @@ except ImportError:
     pass
 
 from mcp.server.fastmcp import FastMCP
-from openai import APIConnectionError, APIError, APITimeoutError, AsyncOpenAI, AuthenticationError, RateLimitError
+from openai import (
+    APIConnectionError,
+    APIError,
+    APITimeoutError,
+    AsyncOpenAI,
+    AuthenticationError,
+    RateLimitError,
+)
 
 # MCP STDIO transport uses stdout for JSON-RPC frames; all logs must go to stderr.
 logging.basicConfig(
@@ -44,8 +51,7 @@ def get_client() -> AsyncOpenAI:
     api_key = os.environ.get("XAI_API_KEY", "").strip()
     if not api_key:
         raise ValueError(
-            "XAI_API_KEY is not set. Export XAI_API_KEY in your environment or .env file "
-            "(get a key at https://console.x.ai/)."
+            "XAI_API_KEY is not set. Export XAI_API_KEY in your environment or .env file (get a key at https://console.x.ai/)."
         )
     if _client is None:
         _client = AsyncOpenAI(
