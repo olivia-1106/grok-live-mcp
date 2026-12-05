@@ -1,7 +1,6 @@
 # grok-live-mcp
 
-[![Lint & Test](https://github.com/olivia-1106/grok-live-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/olivia-1106/grok-live-mcp/actions/workflows/test.yml)
-[![License: MIT](https://img.shields.io/github/license/olivia-1106/grok-live-mcp)](LICENSE)
+[![Lint & Test](https://github.com/olivia-1106/grok-live-mcp/actions/workflows/lint.yml/badge.svg)](https://github.com/olivia-1106/grok-live-mcp/actions/workflows/lint.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP-FastMCP-green)](https://modelcontextprotocol.io/)
 
