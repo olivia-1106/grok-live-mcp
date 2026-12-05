@@ -195,7 +195,15 @@ class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):
     async def test_rate_limit_error_handled_gracefully(self) -> None:
         fake_client = SimpleNamespace(
             responses=SimpleNamespace(
-                create=AsyncMock(side_effect=server.RateLimitError("429", response=SimpleNamespace(status_code=429), body=None))
+                create=AsyncMock(
+                    side_effect=server.RateLimitError(
+                        "429",
+                        response=__import__("httpx").Response(
+                            429, request=__import__("httpx").Request("POST", "https://api.x.ai/v1/responses")
+                        ),
+                        body=None,
+                    )
+                )
             )
         )
         with patch.object(server, "get_client", return_value=fake_client):
