@@ -11,8 +11,12 @@ import os
 import sys
 import types
 import unittest
-from types import SimpleNamespace
+from types import SimpleNamespace as _BaseNS
 from unittest.mock import AsyncMock, patch
+
+
+class SimpleNamespace(_BaseNS):
+    headers = {}
 
 
 def _install_stubs_if_missing() -> None:
