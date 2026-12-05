@@ -3,6 +3,7 @@
 [![Lint & Test](https://github.com/olivia-1106/grok-live-mcp/actions/workflows/lint.yml/badge.svg)](https://github.com/olivia-1106/grok-live-mcp/actions/workflows/lint.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP-FastMCP-green)](https://modelcontextprotocol.io/)
+[![Glama MCP Server](https://glama.ai/mcp/servers/olivia-1106/grok-live-mcp/badges/score.svg)](https://glama.ai/mcp/servers/olivia-1106/grok-live-mcp)
 
 
 A lightweight Python [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that exposes xAI Grok's real-time **Web Search**, **X (Twitter) Search**, and **Code Reasoning** tools via xAI's **Responses API (`/v1/responses`)** to Cursor, Claude Desktop, and local AI agents.
