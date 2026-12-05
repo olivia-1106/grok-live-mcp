@@ -23,9 +23,9 @@ def _install_stubs_if_missing() -> None:
         except ImportError:
             mcp_mod = types.ModuleType("mcp")
             mcp_server_mod = types.ModuleType("mcp.server")
-            fastmcp_mod = types.ModuleType("mcp.server.fastmcp")
+            fastmcp_mod = types.ModuleType("mcp.server.mcpserver")
 
-            class _FakeFastMCP:
+            class _FakeMCPServer:
                 def __init__(self, name: str) -> None:
                     self.name = name
                     self.tools: dict[str, object] = {}
@@ -40,10 +40,10 @@ def _install_stubs_if_missing() -> None:
                 def run(self) -> None:
                     return None
 
-            fastmcp_mod.FastMCP = _FakeFastMCP
+            fastmcp_mod.MCPServer = _FakeMCPServer
             sys.modules["mcp"] = mcp_mod
             sys.modules["mcp.server"] = mcp_server_mod
-            sys.modules["mcp.server.fastmcp"] = fastmcp_mod
+            sys.modules["mcp.server.mcpserver"] = fastmcp_mod
 
     if "openai" not in sys.modules:
         try:

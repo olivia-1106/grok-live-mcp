@@ -15,7 +15,7 @@ try:
 except ImportError:
     pass
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from openai import (
     APIConnectionError,
     APIError,
@@ -40,7 +40,7 @@ DEFAULT_TIMEOUT = float(os.environ.get("XAI_TIMEOUT_SECONDS", "120"))
 
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-mcp = FastMCP("grok-live-mcp")
+mcp = MCPServer("grok-live-mcp")
 
 _client: AsyncOpenAI | None = None
 
