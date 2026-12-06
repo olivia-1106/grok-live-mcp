@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>grok-live-mcp — Real-time Grok search for your MCP client</title>
+<meta name="description" content="A lightweight Python MCP server exposing xAI Grok's real-time Web Search, X Search, and code reasoning over the Responses API." />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%236366f1'/%3E%3Ctext x='50' y='68' font-size='56' font-family='monospace' fill='white' text-anchor='middle'%3Eg%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">g</span>
+      <span class="brand-name">grok-live-mcp</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav">
+      <span></span><span></span><span></span>
+      <span class="sr-only">Toggle navigation</span>
+    </button>
+    <nav id="nav" class="nav">
+      <a href="#overview">Overview</a>
+      <a href="#install">Install</a>
+      <a href="#configure">Configuration</a>
+      <a href="#tools">Tools</a>
+      <a href="#environment">Environment</a>
+      <a class="nav-cta" href="https://github.com/olivia-1106/grok-live-mcp">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero" id="top">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="eyebrow">Model Context Protocol · MCP server</p>
+      <h1>Live Grok search,<br /><span class="grad">inside your editor.</span></h1>
+      <p class="lede">
+        A lightweight Python MCP server that exposes xAI Grok's real-time
+        <strong>Web Search</strong>, <strong>X (Twitter) Search</strong>, and
+        <strong>Code Reasoning</strong> through the Responses API — for Cursor,
+        Claude Desktop, and local AI agents.
+      </p>
+      <div class="badges">
+        <span class="badge">Python 3.10+</span>
+        <span class="badge">MCP · FastMCP</span>
+        <span class="badge">Responses API</span>
+        <span class="badge">MIT</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#install">Quick start</a>
+        <a class="btn btn-ghost" href="#tools">Tools reference</a>
+      </div>
+      <div class="code-block hero-code">
+        <div class="code-head">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="code-title">terminal</span>
+          <button class="copy-btn" type="button" data-copy aria-label="Copy install command">Copy</button>
+        </div>
+        <pre><code>cp .env.example .env   <span class="cmt"># set XAI_API_KEY</span>
+uv venv &amp;&amp; uv pip install -e ".[dev]"
+uv run grok-live-mcp</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="overview">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Overview</p>
+        <h2>Real retrieval, not a chat completion</h2>
+        <p class="sub">
+          Plain <code>/v1/chat/completions</code> calls don't perform live web or X retrieval.
+          This server calls <code>AsyncOpenAI</code> against the xAI Responses endpoint and lets
+          Grok drive the server-side agentic tools itself.
+        </p>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h3>Why the Responses API?</h3>
+          <p>
+            xAI retired the legacy <code>search_parameters</code> Chat Completions beta on
+            <strong>January 12, 2026</strong>. Instead of a search hint passed alongside a prompt,
+            this server sends structured tool definitions to
+            <code>https://api.x.ai/v1/responses</code> and receives a finished answer with
+            deduplicated citation links.
+          </p>
+          <ul class="ticks">
+            <li>Server-side <code>web_search</code>, <code>x_search</code>, <code>code_interpreter</code></li>
+            <li>Citations extracted and de-duplicated per response</li>
+            <li>Typed errors instead of raw tracebacks</li>
+            <li>STDIO transport — no ports, no runtime to host</li>
+          </ul>
+        </div>
+
+        <div class="panel diagram-panel">
+          <h3>Architecture</h3>
+          <div class="diagram" role="img" aria-label="Client connects over MCP STDIO to grok-live-mcp, which calls the xAI Responses API, which uses web_search, x_search and code_interpreter.">
+            <div class="node">Cursor / Claude Desktop</div>
+            <div class="arrow">⇅ <span>MCP · STDIO JSON-RPC</span></div>
+            <div class="node node-accent">grok-live-mcp</div>
+            <div class="arrow">⇄ <span>AsyncOpenAI · /v1/responses</span></div>
+            <div class="node">xAI Grok API</div>
+            <div class="leaves">
+              <span>web_search</span><span>x_search</span><span>code_interpreter</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="capabilities">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Capabilities</p>
+        <h2>Three tools, one server</h2>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="card-icon">🌐</div>
+          <h3>Realtime web + X search</h3>
+          <p>Ask a question and let Grok search the live web and X together, or restrict to one source.</p>
+          <code class="chip">ask_grok_realtime</code>
+        </article>
+        <article class="card">
+          <div class="card-icon">𝕏</div>
+          <h3>Dedicated X intelligence</h3>
+          <p>Handle allow/exclude lists, UTC date windows, and optional image or video understanding.</p>
+          <code class="chip">search_x_posts</code>
+        </article>
+        <article class="card">
+          <div class="card-icon">🧠</div>
+          <h3>Code &amp; quantitative reasoning</h3>
+          <p>Debug, review architecture, or verify numbers with a server-side Python sandbox.</p>
+          <code class="chip">grok_code_reasoning</code>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Quick installation</p>
+        <h2>Clone, install, run</h2>
+        <p class="sub">Requires Python 3.10+ and an xAI API key from <a href="https://console.x.ai/">console.x.ai</a>.</p>
+      </div>
+
+      <div class="tabs" data-group="install">
+        <div class="tablist" role="tablist" aria-label="Installation method">
+          <button role="tab" class="tab active" data-tab="uv" aria-selected="true">uv (recommended)</button>
+          <button role="tab" class="tab" data-tab="pip" aria-selected="false">pip / venv</button>
+        </div>
+
+        <div class="tabpanel active" data-panel="uv">
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-title">bash</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code>git clone https://github.com/olivia-1106/grok-live-mcp.git
+cd grok-live-mcp
+cp .env.example .env          <span class="cmt"># then set XAI_API_KEY</span>
+uv venv
+uv pip install -e ".[dev]"
+uv run grok-live-mcp</code></pre>
+          </div>
+        </div>
+
+        <div class="tabpanel" data-panel="pip">
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-title">bash</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code>git clone https://github.com/olivia-1106/grok-live-mcp.git
+cd grok-live-mcp
+python -m venv .venv
+source .venv/bin/activate     <span class="cmt"># Windows: .venv\Scripts\activate</span>
+pip install -e ".[dev]"
+cp .env.example .env          <span class="cmt"># then set XAI_API_KEY</span>
+grok-live-mcp</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>stdio transport.</strong> The server writes JSON-RPC frames to stdout, so all logging
+        goes to stderr. Set <code>LOG_LEVEL</code> to control verbosity without corrupting the stream.
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="configure">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Client configuration</p>
+        <h2>Point your client at the server</h2>
+        <p class="sub">Replace <code>/ABSOLUTE/PATH/TO/grok-live-mcp</code> and the API key, then paste into your client config.</p>
+      </div>
+
+      <div class="tabs" data-group="client">
+        <div class="tablist" role="tablist" aria-label="MCP client">
+          <button role="tab" class="tab active" data-tab="cursor" aria-selected="true">Cursor</button>
+          <button role="tab" class="tab" data-tab="claude" aria-selected="false">Claude Desktop</button>
+        </div>
+
+        <div class="tabpanel active" data-panel="cursor">
+          <p class="panel-meta"><code>~/.cursor/mcp.json</code> or <code>.cursor/mcp.json</code></p>
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-title">json · Cursor</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code>{
+  "mcpServers": {
+    "grok-live-mcp": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/grok-live-mcp",
+        "run",
+        "grok-live-mcp"
+      ],
+      "env": {
+        "XAI_API_KEY": "xai-your-api-key-here"
+      }
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="tabpanel" data-panel="claude">
+          <p class="panel-meta"><code>claude_desktop_config.json</code></p>
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-title">json · Claude Desktop</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code>{
+  "mcpServers": {
+    "grok-live-mcp": {
+      "command": "/ABSOLUTE/PATH/TO/grok-live-mcp/.venv/bin/grok-live-mcp",
+      "env": {
+        "XAI_API_KEY": "xai-your-api-key-here"
+      }
+    }
+  }
+}</code></pre>
+          </div>
+          <p class="panel-meta">
+            Windows: point <code>command</code> at <code>.venv\Scripts\grok-live-mcp.exe</code> instead.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tools">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Tools reference</p>
+        <h2>Tools and parameters</h2>
+        <p class="sub">Every tool returns a plain string: the answer, plus a <em>Sources</em> list when citations are available.</p>
+      </div>
+
+      <article class="tool" id="tool-ask">
+        <header class="tool-head">
+          <div>
+            <h3><code>ask_grok_realtime</code></h3>
+            <p class="tool-sub">Real-time Web Search and/or X Search with domain and date filters.</p>
+          </div>
+          <span class="chip chip-accent">default model · grok-4.3</span>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>query</code> <span class="req">required</span></td><td>string</td><td>—</td><td>Question or research prompt needing up-to-date information.</td></tr>
+              <tr><td><code>search_mode</code></td><td><code>"both" | "web" | "x"</code></td><td><code>"both"</code></td><td>Which live search tools to enable.</td></tr>
+              <tr><td><code>model</code></td><td>string · null</td><td><code>XAI_DEFAULT_MODEL</code></td><td>Optional xAI model ID override.</td></tr>
+              <tr><td><code>allowed_domains</code></td><td>string[] · null</td><td><code>null</code></td><td>Restrict web search to at most 5 domains.</td></tr>
+              <tr><td><code>excluded_domains</code></td><td>string[] · null</td><td><code>null</code></td><td>Exclude up to 5 domains. Mutually exclusive with <code>allowed_domains</code>.</td></tr>
+              <tr><td><code>from_date</code></td><td>string · null</td><td><code>null</code></td><td>X search start date, <code>YYYY-MM-DD</code> (UTC).</td></tr>
+              <tr><td><code>to_date</code></td><td>string · null</td><td><code>null</code></td><td>X search end date, <code>YYYY-MM-DD</code> (UTC, exclusive).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="tool" id="tool-x">
+        <header class="tool-head">
+          <div>
+            <h3><code>search_x_posts</code></h3>
+            <p class="tool-sub">Public posts, threads, and sentiment on X, with handle filters and media understanding.</p>
+          </div>
+          <span class="chip chip-accent">default model · grok-4.3</span>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>query</code> <span class="req">required</span></td><td>string</td><td>—</td><td>Topic, keywords, or question to investigate on X.</td></tr>
+              <tr><td><code>model</code></td><td>string · null</td><td><code>XAI_DEFAULT_MODEL</code></td><td>Optional xAI model ID override.</td></tr>
+              <tr><td><code>allowed_x_handles</code></td><td>string[] · null</td><td><code>null</code></td><td>Only search posts from these handles (max 20, <code>@</code> optional).</td></tr>
+              <tr><td><code>excluded_x_handles</code></td><td>string[] · null</td><td><code>null</code></td><td>Ignore these handles (max 20). Mutually exclusive with the allow list.</td></tr>
+              <tr><td><code>from_date</code></td><td>string · null</td><td><code>null</code></td><td>Start date, <code>YYYY-MM-DD</code> (00:00 UTC).</td></tr>
+              <tr><td><code>to_date</code></td><td>string · null</td><td><code>null</code></td><td>End date, <code>YYYY-MM-DD</code> (exclusive, 00:00 UTC).</td></tr>
+              <tr><td><code>enable_image_understanding</code></td><td>boolean</td><td><code>false</code></td><td>Let Grok inspect images attached to posts.</td></tr>
+              <tr><td><code>enable_video_understanding</code></td><td>boolean</td><td><code>false</code></td><td>Let Grok inspect videos attached to posts.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="tool" id="tool-code">
+        <header class="tool-head">
+          <div>
+            <h3><code>grok_code_reasoning</code></h3>
+            <p class="tool-sub">Debugging, architecture review, and quantitative analysis with an optional sandbox.</p>
+          </div>
+          <span class="chip chip-accent">default model · grok-4.7</span>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>prompt</code> <span class="req">required</span></td><td>string</td><td>—</td><td>Code snippet, bug report, math/data problem, or architecture question.</td></tr>
+              <tr><td><code>model</code></td><td>string · null</td><td><code>XAI_REASONING_MODEL</code></td><td>Optional xAI model ID override.</td></tr>
+              <tr><td><code>enable_code_interpreter</code></td><td>boolean</td><td><code>true</code></td><td>Run Python in xAI's server-side sandbox to verify calculations.</td></tr>
+              <tr><td><code>enable_web_search</code></td><td>boolean</td><td><code>false</code></td><td>Also enable live web search, e.g. for new library APIs or CVEs.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="panel errors">
+        <h3>Error behaviour</h3>
+        <p>Failures are returned as readable strings rather than raised, so the calling agent can recover.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Prefix</th><th>Cause</th></tr></thead>
+            <tbody>
+              <tr><td><code>Configuration/Parameter Error</code></td><td>Missing API key, empty prompt, bad <code>YYYY-MM-DD</code>, &gt;5 domains, &gt;20 handles, or allow + exclude together.</td></tr>
+              <tr><td><code>Authentication Error</code></td><td>Invalid <code>XAI_API_KEY</code>.</td></tr>
+              <tr><td><code>Rate Limit Error</code></td><td>xAI rate limit exceeded.</td></tr>
+              <tr><td><code>Timeout Error</code></td><td>Request exceeded <code>XAI_TIMEOUT_SECONDS</code>.</td></tr>
+              <tr><td><code>Connection Error</code></td><td>xAI API unreachable.</td></tr>
+              <tr><td><code>xAI API Error</code></td><td>Any other API failure, with HTTP status when available.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="environment">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Environment</p>
+        <h2>Variables</h2>
+        <p class="sub">Loaded from your shell or a local <code>.env</code> file.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>XAI_API_KEY</code> <span class="req">required</span></td><td>—</td><td>Your xAI API key.</td></tr>
+            <tr><td><code>XAI_BASE_URL</code></td><td><code>https://api.x.ai/v1</code></td><td>xAI OpenAI-compatible base URL.</td></tr>
+            <tr><td><code>XAI_DEFAULT_MODEL</code></td><td><code>grok-4.3</code></td><td>Default model for <code>ask_grok_realtime</code> and <code>search_x_posts</code>.</td></tr>
+            <tr><td><code>XAI_REASONING_MODEL</code></td><td><code>grok-4.7</code></td><td>Default model for <code>grok_code_reasoning</code>.</td></tr>
+            <tr><td><code>XAI_TIMEOUT_SECONDS</code></td><td><code>120</code></td><td>HTTP request timeout in seconds.</td></tr>
+            <tr><td><code>LOG_LEVEL</code></td><td><code>INFO</code></td><td>Logging verbosity, always written to stderr.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="development">
+    <div class="wrap">
+      <div class="split">
+        <div class="panel">
+          <h3>Development &amp; testing</h3>
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-title">bash</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code>ruff check .
+ruff format --check .
+pytest -v</code></pre>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Install as a package</h3>
+          <p>
+            The project builds with <code>hatchling</code> and exposes the console script
+            <code>grok-live-mcp</code>. Install it into any environment and point your MCP client at
+            the resulting binary.
+          </p>
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-title">bash</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code>pip install .        <span class="cmt"># or: python -m build --wheel</span>
+grok-live-mcp</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="footer-brand">grok-live-mcp</p>
+      <p class="footer-note">Released under the MIT License. Not affiliated with xAI.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/olivia-1106/grok-live-mcp">GitHub</a>
+      <a href="https://console.x.ai/">xAI Console</a>
+      <a href="https://modelcontextprotocol.io/">MCP spec</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

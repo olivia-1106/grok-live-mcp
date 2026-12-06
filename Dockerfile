@@ -5,4 +5,4 @@ COPY . .
 
 RUN pip install --no-cache-dir .
 
-CMD ["python", "-m", "grok_live_mcp"]
+CMD ["grok-live-mcp"]
