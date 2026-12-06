@@ -84,7 +84,7 @@ def _install_stubs_if_missing() -> None:
 
 _install_stubs_if_missing()
 
-server = importlib.import_module("src.server")
+server = importlib.import_module("grok_live_mcp.server")
 
 
 class TestGrokLiveMCP(unittest.IsolatedAsyncioTestCase):

@@ -19,13 +19,14 @@ dependencies = [
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.8.0",
+    "build>=1.2.0",
 ]
 
 [project.scripts]
-grok-live-mcp = "src.server:main"
+grok-live-mcp = "grok_live_mcp.server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src/grok_live_mcp"]
 
 [tool.ruff]
 line-length = 130
@@ -36,3 +37,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
