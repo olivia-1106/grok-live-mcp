@@ -31,3 +31,6 @@ jobs:
 
       - name: Run unit tests
         run: pytest -v
+
+      - name: Build wheel
+        run: python -m build --wheel
