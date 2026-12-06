@@ -1,412 +1,1900 @@
+```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth scroll-pt-24 dark">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>grok-live-mcp — Real-time Grok search for your MCP client</title>
-<meta name="description" content="A lightweight Python MCP server exposing xAI Grok's real-time Web Search, X Search, and code reasoning over the Responses API." />
-<link rel="stylesheet" href="styles.css" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%236366f1'/%3E%3Ctext x='50' y='68' font-size='56' font-family='monospace' fill='white' text-anchor='middle'%3Eg%3C/text%3E%3C/svg%3E" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>grok-live-mcp — Real-time Grok search for your MCP client</title>
+  <meta name="description" content="A lightweight Python MCP server exposing xAI Grok's real-time Web Search, X Search, and Code Reasoning over the Responses API." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%236366f1'/%3E%3Ctext x='50' y='68' font-size='56' font-family='monospace' fill='white' text-anchor='middle'%3Eg%3C/text%3E%3C/svg%3E" />
+
+  <!-- Load Inter, JetBrains Mono, and CJK fallback fonts for crisp typography across EN / zh-CN / zh-TW -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind Custom Design Tokens Configuration -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              'Inter',
+              'Noto Sans SC',
+              'Noto Sans TC',
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"PingFang SC"',
+              '"PingFang TC"',
+              '"Microsoft YaHei"',
+              '"Microsoft JhengHei"',
+              'sans-serif'
+            ],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          },
+          colors: {
+            canvas: '#07080d',
+            surface: '#0d0f17',
+            elevated: '#131622',
+            accent: '#6366f1',
+            tealGlow: '#2dd4bf',
+          },
+        },
+      },
+    };
+  </script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
+<body class="bg-canvas text-slate-200 font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 overflow-x-hidden">
 
-<header class="topbar">
-  <div class="wrap topbar-inner">
-    <a class="brand" href="#top">
-      <span class="brand-mark">g</span>
-      <span class="brand-name">grok-live-mcp</span>
-    </a>
-    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav">
-      <span></span><span></span><span></span>
-      <span class="sr-only">Toggle navigation</span>
-    </button>
-    <nav id="nav" class="nav">
-      <a href="#overview">Overview</a>
-      <a href="#install">Install</a>
-      <a href="#configure">Configuration</a>
-      <a href="#tools">Tools</a>
-      <a href="#environment">Environment</a>
-      <a class="nav-cta" href="https://github.com/olivia-1106/grok-live-mcp">GitHub</a>
-    </nav>
+  <!-- Accessibility Skip Link -->
+  <a href="#main" data-i18n="skip" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-sm focus:font-medium">
+    Skip to content
+  </a>
+
+  <!-- Global Toast Notification (Replaces native alert() for feedback) -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-elevated border border-teal-400/30 text-sm font-medium text-teal-300 shadow-2xl shadow-black/60">
+    <svg class="w-4 h-4 shrink-0 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastText">Copied to clipboard</span>
   </div>
-</header>
 
-<main id="main">
+  <!-- Sticky Glassmorphic Navigation Bar -->
+  <header class="sticky top-0 z-40 w-full bg-canvas/80 backdrop-blur-xl border-b border-white/[0.07]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand Identity -->
+      <a href="#top" class="inline-flex items-center gap-2 sm:gap-2.5 group focus:outline-none shrink-0">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center font-mono font-bold text-white text-base shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+          g
+        </span>
+        <span class="font-mono text-sm sm:text-base font-semibold tracking-tight text-white">
+          grok-live-mcp
+        </span>
+      </a>
 
-  <section class="hero" id="top">
-    <div class="glow" aria-hidden="true"></div>
-    <div class="wrap">
-      <p class="eyebrow">Model Context Protocol · MCP server</p>
-      <h1>Live Grok search,<br /><span class="grad">inside your editor.</span></h1>
-      <p class="lede">
-        A lightweight Python MCP server that exposes xAI Grok's real-time
-        <strong>Web Search</strong>, <strong>X (Twitter) Search</strong>, and
-        <strong>Code Reasoning</strong> through the Responses API — for Cursor,
-        Claude Desktop, and local AI agents.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#install">Quick start</a>
-        <a class="btn btn-ghost" href="#tools">Tools reference</a>
-      </div>
-    </div>
-  </section>
+      <!-- Desktop Navigation Links -->
+      <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1">
+        <a href="#overview" data-i18n="nav.overview" class="nav-link px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">Overview</a>
+        <a href="#capabilities" data-i18n="nav.capabilities" class="nav-link px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">Capabilities</a>
+        <a href="#install" data-i18n="nav.install" class="nav-link px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">Install</a>
+        <a href="#configure" data-i18n="nav.configure" class="nav-link px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">Configure</a>
+        <a href="#tools" data-i18n="nav.tools" class="nav-link px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">Tools</a>
+        <a href="#environment" data-i18n="nav.env" class="nav-link px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">Env</a>
+      </nav>
 
-  <section class="section" id="overview">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">Overview</p>
-        <h2>Real retrieval, not a chat completion</h2>
-        <p class="sub">
-          Plain <code>/v1/chat/completions</code> calls don't perform live web or X retrieval.
-          This server calls <code>AsyncOpenAI</code> against the xAI Responses endpoint and lets
-          Grok drive the server-side agentic tools itself.
-        </p>
-      </div>
-
-      <div class="split">
-        <div class="panel">
-          <h3>Why the Responses API?</h3>
-          <p>
-            xAI retired the legacy <code>search_parameters</code> Chat Completions beta on
-            <strong>January 12, 2026</strong>. Instead of a search hint passed alongside a prompt,
-            this server sends structured tool definitions to
-            <code>https://api.x.ai/v1/responses</code> and receives a finished answer with
-            deduplicated citation links.
-          </p>
-          <ul class="ticks">
-            <li>Server-side <code>web_search</code>, <code>x_search</code>, <code>code_interpreter</code></li>
-            <li>Citations extracted and de-duplicated per response</li>
-            <li>Typed errors instead of raw tracebacks</li>
-            <li>STDIO transport — no ports, no runtime to host</li>
-          </ul>
+      <!-- Right Controls: Language Switcher + GitHub + Mobile Menu -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- 3-Way Language Switcher (EN / 简 / 繁) visible on both Mobile & Desktop -->
+        <div role="group" aria-label="Language switcher" class="inline-flex items-center p-1 rounded-xl bg-surface border border-white/10">
+          <button type="button" data-lang="en" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-medium transition-all text-slate-400 hover:text-white" aria-pressed="true" title="English">
+            EN
+          </button>
+          <button type="button" data-lang="zh-CN" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" aria-pressed="false" title="简体中文">
+            简
+          </button>
+          <button type="button" data-lang="zh-TW" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" aria-pressed="false" title="繁體中文">
+            繁
+          </button>
         </div>
 
-        <div class="panel diagram-panel">
-          <h3>Architecture</h3>
-          <div class="diagram" role="img" aria-label="Client connects over MCP STDIO to grok-live-mcp, which calls the xAI Responses API, which uses web_search, x_search and code_interpreter.">
-            <div class="node">Cursor / Claude Desktop</div>
-            <div class="arrow">⇅ <span>MCP · STDIO JSON-RPC</span></div>
-            <div class="node node-accent">grok-live-mcp</div>
-            <div class="arrow">⇄ <span>AsyncOpenAI · /v1/responses</span></div>
-            <div class="node">xAI Grok API</div>
-            <div class="leaves">
-              <span>web_search</span><span>x_search</span><span>code_interpreter</span>
+        <!-- Desktop GitHub CTA -->
+        <a href="https://github.com/olivia-1106/grok-live-mcp" target="_blank" rel="noopener noreferrer" class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium text-white bg-white/[0.05] hover:bg-indigo-500/20 border border-white/10 hover:border-indigo-400/50 transition-all">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          <span>GitHub</span>
+        </a>
+
+        <!-- Mobile Menu Toggle Button (Accessible touch target >= 44px) -->
+        <button id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="mobileDrawer" class="lg:hidden p-2.5 -mr-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition-colors">
+          <span class="sr-only" data-i18n="nav.toggle">Toggle navigation menu</span>
+          <svg id="iconMenuOpen" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg id="iconMenuClose" class="w-6 h-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobileDrawer" class="hidden lg:hidden border-t border-white/[0.07] bg-surface/95 backdrop-blur-xl px-4 pt-2 pb-5 space-y-1">
+      <a href="#overview" data-i18n="nav.overview" class="mobile-nav-link block px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.05]">Overview</a>
+      <a href="#capabilities" data-i18n="nav.capabilities" class="mobile-nav-link block px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.05]">Capabilities</a>
+      <a href="#install" data-i18n="nav.installFull" class="mobile-nav-link block px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.05]">Quick Installation</a>
+      <a href="#configure" data-i18n="nav.configureFull" class="mobile-nav-link block px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.05]">Client Configuration</a>
+      <a href="#tools" data-i18n="nav.toolsFull" class="mobile-nav-link block px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.05]">Tools Reference</a>
+      <a href="#environment" data-i18n="nav.envFull" class="mobile-nav-link block px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.05]">Environment Variables</a>
+      <div class="pt-2">
+        <a href="https://github.com/olivia-1106/grok-live-mcp" target="_blank" rel="noopener noreferrer" data-i18n="nav.viewGithub" class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="top" class="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28">
+      <!-- Ambient Background Glow -->
+      <div aria-hidden="true" class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[90vw] max-w-4xl h-80 rounded-full bg-gradient-to-r from-indigo-600/20 via-violet-500/15 to-teal-400/15 blur-3xl"></div>
+
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Project Badges Row -->
+        <div class="flex flex-wrap items-center gap-2 mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium bg-teal-400/10 text-teal-300 border border-teal-400/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>
+            <span data-i18n="hero.badgeMcp">Model Context Protocol</span>
+          </span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono bg-white/[0.04] text-slate-300 border border-white/10">
+            Python 3.10+
+          </span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono bg-white/[0.04] text-slate-300 border border-white/10">
+            FastMCP · STDIO
+          </span>
+          <a href="https://glama.ai/mcp/servers/olivia-1106/grok-live-mcp" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-400/25 hover:bg-indigo-500/20 transition-colors">
+            <span data-i18n="hero.badgeGlama">Glama Registry</span> ↗
+          </a>
+        </div>
+
+        <!-- Hero Headline -->
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12] max-w-3xl mb-6">
+          <span data-i18n="hero.titleLine1">Live Grok search,</span><br />
+          <span data-i18n="hero.titleLine2" class="bg-gradient-to-r from-indigo-400 via-violet-300 to-teal-300 bg-clip-text text-transparent">
+            inside your editor.
+          </span>
+        </h1>
+
+        <!-- Hero Description -->
+        <p data-i18n-html="hero.desc" class="text-base sm:text-lg text-slate-400 leading-relaxed max-w-2xl mb-8">
+          A lightweight Python MCP server that exposes xAI Grok's real-time
+          <strong class="text-slate-100 font-semibold">Web Search</strong>,
+          <strong class="text-slate-100 font-semibold">X (Twitter) Search</strong>, and
+          <strong class="text-slate-100 font-semibold">Code Reasoning</strong> through the
+          <span class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/responses</span>
+          API — built for Cursor, Claude Desktop, and local AI agents.
+        </p>
+
+        <!-- Primary & Secondary Call-to-Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 mb-10">
+          <a href="#install" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 shadow-lg shadow-indigo-600/25 transition-all">
+            <span data-i18n="hero.ctaStart">Quick Start</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+          <a href="#configure" data-i18n="hero.ctaConfig" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-indigo-400/40 transition-all">
+            Config Generator
+          </a>
+          <a href="#tools" data-i18n="hero.ctaTools" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white bg-transparent hover:bg-white/[0.04] border border-white/[0.08] transition-all">
+            Tools Reference
+          </a>
+        </div>
+
+        <!-- Quick One-Line Clone Bar -->
+        <div class="max-w-xl rounded-2xl bg-surface border border-white/10 p-2 pl-4 flex items-center justify-between gap-3">
+          <div class="overflow-x-auto py-1">
+            <code class="font-mono text-xs sm:text-sm text-slate-300 whitespace-nowrap">
+              <span class="text-teal-400 select-none">$ </span>git clone https://github.com/olivia-1106/grok-live-mcp.git
+            </code>
+          </div>
+          <button type="button" data-copy="git clone https://github.com/olivia-1106/grok-live-mcp.git" data-i18n="common.copy" class="copy-trigger shrink-0 px-3 py-2 rounded-xl font-mono text-xs font-medium text-slate-300 bg-white/[0.05] hover:bg-indigo-500/20 hover:text-white border border-white/10 transition-colors">
+            Copy
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OVERVIEW & ARCHITECTURE ==================== -->
+    <section id="overview" class="py-16 sm:py-24 border-t border-white/[0.06]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-10">
+          <p data-i18n="overview.kicker" class="font-mono text-xs uppercase tracking-[0.14em] text-indigo-400 font-semibold mb-2.5">Overview</p>
+          <h2 data-i18n="overview.title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">
+            Real retrieval, not a chat completion
+          </h2>
+          <p data-i18n-html="overview.sub" class="text-slate-400 text-sm sm:text-base leading-relaxed">
+            Plain <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/chat/completions</code>
+            calls do not perform live web or X retrieval. This server uses
+            <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">AsyncOpenAI</code>
+            against the xAI Responses endpoint so Grok drives server-side agentic tools natively.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left Explanation Panel -->
+          <div class="lg:col-span-7 rounded-2xl bg-gradient-to-b from-surface to-[#0a0c12] border border-white/10 p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <h3 data-i18n="overview.whyTitle" class="text-lg font-semibold text-white mb-3">Why the Responses API?</h3>
+              <p data-i18n-html="overview.whyDesc" class="text-sm sm:text-base text-slate-400 leading-relaxed mb-6">
+                xAI retired the legacy
+                <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-indigo-300 border border-white/10">search_parameters</code>
+                Chat Completions beta on <strong class="text-slate-200 font-medium">January 12, 2026</strong>.
+                Instead of passing a search hint alongside a prompt, <code class="font-mono text-xs text-slate-200">grok-live-mcp</code>
+                sends structured tool definitions to
+                <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-teal-300 border border-white/10 break-all">https://api.x.ai/v1/responses</code>
+                and returns a finished answer with deduplicated citation links.
+              </p>
+            </div>
+
+            <ul class="space-y-3 text-sm text-slate-300">
+              <li class="flex items-start gap-3">
+                <svg class="w-5 h-5 shrink-0 text-teal-400 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span data-i18n-html="overview.tick1">
+                  Server-side
+                  <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">web_search</code>,
+                  <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">x_search</code>, and
+                  <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">code_interpreter</code>
+                </span>
+              </li>
+              <li class="flex items-start gap-3">
+                <svg class="w-5 h-5 shrink-0 text-teal-400 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span data-i18n="overview.tick2">Citations automatically extracted and de-duplicated per response</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <svg class="w-5 h-5 shrink-0 text-teal-400 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span data-i18n="overview.tick3">Typed, agent-readable error strings instead of raw Python tracebacks</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <svg class="w-5 h-5 shrink-0 text-teal-400 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span data-i18n="overview.tick4">Zero-port STDIO transport — no daemon, no open localhost ports to manage</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Right Visual Architecture Diagram -->
+          <div class="lg:col-span-5 rounded-2xl bg-gradient-to-b from-surface to-[#0a0c12] border border-white/10 p-6 sm:p-8 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-5">
+              <h3 data-i18n="overview.archTitle" class="text-lg font-semibold text-white">Architecture</h3>
+              <span data-i18n="overview.archBadge" class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.05] text-slate-400 border border-white/10">STDIO Flow</span>
+            </div>
+
+            <div class="flex flex-col items-stretch gap-2.5" role="img" aria-label="Architecture diagram">
+              <!-- Node 1: Client -->
+              <div class="rounded-xl bg-elevated border border-white/10 px-4 py-3 text-center">
+                <div class="font-mono text-xs sm:text-sm font-medium text-slate-100">Cursor / Claude Desktop / Agent</div>
+                <div data-i18n="overview.archHost" class="text-[11px] text-slate-400 mt-0.5">Local MCP Host</div>
+              </div>
+
+              <!-- Arrow 1 -->
+              <div class="flex items-center justify-center gap-2 py-0.5">
+                <span class="text-indigo-400 text-sm font-mono">⇅</span>
+                <span class="font-mono text-[11px] text-slate-400">MCP · STDIO JSON-RPC</span>
+              </div>
+
+              <!-- Node 2: Server (Highlighted) -->
+              <div class="rounded-xl bg-indigo-500/15 border border-indigo-400/50 px-4 py-3.5 text-center shadow-lg shadow-indigo-500/10">
+                <div class="font-mono text-sm font-semibold text-indigo-200">grok-live-mcp</div>
+                <div data-i18n="overview.archServer" class="font-mono text-[11px] text-indigo-300/80 mt-0.5">Python · FastMCP Server</div>
+              </div>
+
+              <!-- Arrow 2 -->
+              <div class="flex items-center justify-center gap-2 py-0.5">
+                <span class="text-teal-400 text-sm font-mono">⇄</span>
+                <span class="font-mono text-[11px] text-slate-400">AsyncOpenAI · /v1/responses</span>
+              </div>
+
+              <!-- Node 3: xAI API -->
+              <div class="rounded-xl bg-elevated border border-white/10 px-4 py-3 text-center">
+                <div class="font-mono text-xs sm:text-sm font-medium text-slate-100">xAI Grok API</div>
+                <div class="flex flex-wrap items-center justify-center gap-1.5 mt-2.5">
+                  <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] text-slate-300 border border-dashed border-white/15">web_search</span>
+                  <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] text-slate-300 border border-dashed border-white/15">x_search</span>
+                  <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] text-slate-300 border border-dashed border-white/15">code_interpreter</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section alt" id="capabilities">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">Capabilities</p>
-        <h2>Three tools, one server</h2>
-      </div>
-      <div class="cards">
-        <article class="card">
-          <div class="card-icon">🌐</div>
-          <h3>Realtime web + X search</h3>
-          <p>Ask a question and let Grok search the live web and X together, or restrict to one source.</p>
-          <code class="chip">ask_grok_realtime</code>
-        </article>
-        <article class="card">
-          <div class="card-icon">𝕏</div>
-          <h3>Dedicated X intelligence</h3>
-          <p>Handle allow/exclude lists, UTC date windows, and optional image or video understanding.</p>
-          <code class="chip">search_x_posts</code>
-        </article>
-        <article class="card">
-          <div class="card-icon">🧠</div>
-          <h3>Code &amp; quantitative reasoning</h3>
-          <p>Debug, review architecture, or verify numbers with a server-side Python sandbox.</p>
-          <code class="chip">grok_code_reasoning</code>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="install">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">Quick installation</p>
-        <h2>Clone, install, run</h2>
-        <p class="sub">Requires Python 3.10+ and an xAI API key from <a href="https://console.x.ai/">console.x.ai</a>.</p>
-      </div>
-
-      <div class="tabs" data-group="install">
-        <div class="tablist" role="tablist" aria-label="Installation method">
-          <button role="tab" class="tab active" data-tab="uv" aria-selected="true">uv (recommended)</button>
-          <button role="tab" class="tab" data-tab="pip" aria-selected="false">pip / venv</button>
+    <!-- ==================== CAPABILITIES SECTION ==================== -->
+    <section id="capabilities" class="py-16 sm:py-24 border-t border-white/[0.06] bg-surface/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-10">
+          <p data-i18n="cap.kicker" class="font-mono text-xs uppercase tracking-[0.14em] text-indigo-400 font-semibold mb-2.5">Capabilities</p>
+          <h2 data-i18n="cap.title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Three specialized tools, one lightweight server</h2>
         </div>
 
-        <div class="tabpanel active" data-panel="uv">
-          <div class="code-block">
-            <div class="code-head">
-              <span class="code-title">bash</span>
-              <button class="copy-btn" type="button">Copy</button>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Card 1 -->
+          <a href="#tool-ask" class="group rounded-2xl bg-surface border border-white/10 hover:border-indigo-400/50 p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 mb-5 group-hover:scale-105 transition-transform">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+                </svg>
+              </div>
+              <h3 data-i18n="cap.c1Title" class="text-base font-semibold text-white mb-2">Realtime web + X search</h3>
+              <p data-i18n="cap.c1Desc" class="text-sm text-slate-400 leading-relaxed mb-5">
+                Ask any up-to-date question and let Grok query the live web and X simultaneously, or restrict to one source with domain and date bounds.
+              </p>
             </div>
-            <pre><code>git clone https://github.com/olivia-1106/grok-live-mcp.git
+            <div class="flex items-center justify-between pt-3 border-t border-white/[0.06]">
+              <code class="font-mono text-xs text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20">ask_grok_realtime</code>
+              <span class="text-xs font-mono text-slate-500 group-hover:text-teal-300 transition-colors">grok-4.3 →</span>
+            </div>
+          </a>
+
+          <!-- Card 2 -->
+          <a href="#tool-x" class="group rounded-2xl bg-surface border border-white/10 hover:border-indigo-400/50 p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-teal-500/10 border border-teal-400/25 flex items-center justify-center text-teal-300 mb-5 group-hover:scale-105 transition-transform">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </div>
+              <h3 data-i18n="cap.c2Title" class="text-base font-semibold text-white mb-2">Dedicated X intelligence</h3>
+              <p data-i18n="cap.c2Desc" class="text-sm text-slate-400 leading-relaxed mb-5">
+                Monitor public posts, threads, and sentiment with handle allow/exclude lists (up to 20), UTC date windows, and optional image/video understanding.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/[0.06]">
+              <code class="font-mono text-xs text-teal-300 bg-teal-500/10 px-2.5 py-1 rounded-lg border border-teal-500/20">search_x_posts</code>
+              <span class="text-xs font-mono text-slate-500 group-hover:text-teal-300 transition-colors">grok-4.3 →</span>
+            </div>
+          </a>
+
+          <!-- Card 3 -->
+          <a href="#tool-code" class="group rounded-2xl bg-surface border border-white/10 hover:border-indigo-400/50 p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center text-violet-300 mb-5 group-hover:scale-105 transition-transform">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+                </svg>
+              </div>
+              <h3 data-i18n="cap.c3Title" class="text-base font-semibold text-white mb-2">Code &amp; quantitative reasoning</h3>
+              <p data-i18n="cap.c3Desc" class="text-sm text-slate-400 leading-relaxed mb-5">
+                Deep debugging, architecture review, and numerical verification backed by xAI's server-side Python sandbox and optional live web lookup.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/[0.06]">
+              <code class="font-mono text-xs text-violet-300 bg-violet-500/10 px-2.5 py-1 rounded-lg border border-violet-500/20">grok_code_reasoning</code>
+              <span class="text-xs font-mono text-slate-500 group-hover:text-teal-300 transition-colors">grok-4.7 →</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== QUICK INSTALLATION ==================== -->
+    <section id="install" class="py-16 sm:py-24 border-t border-white/[0.06]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-8">
+          <p data-i18n="install.kicker" class="font-mono text-xs uppercase tracking-[0.14em] text-indigo-400 font-semibold mb-2.5">Quick Installation</p>
+          <h2 data-i18n="install.title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">Clone, install, run</h2>
+          <p data-i18n-html="install.sub" class="text-sm sm:text-base text-slate-400">
+            Requires Python 3.10+ and an xAI API key from
+            <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-4 decoration-teal-400/40">console.x.ai</a>.
+          </p>
+        </div>
+
+        <!-- Install Method Tab Group -->
+        <div class="tab-group" data-group="install">
+          <div role="tablist" aria-label="Installation method" class="inline-flex flex-wrap gap-1 p-1.5 rounded-xl bg-surface border border-white/10 mb-5">
+            <button role="tab" type="button" data-tab="uv" data-i18n="install.tabUv" aria-selected="true" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+              uv (recommended)
+            </button>
+            <button role="tab" type="button" data-tab="pip" aria-selected="false" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white border border-transparent">
+              pip / venv
+            </button>
+          </div>
+
+          <!-- Panel: uv -->
+          <div data-panel="uv" class="tab-panel rounded-2xl bg-[#0a0b11] border border-white/10 overflow-hidden shadow-xl shadow-black/30">
+            <div class="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.07]">
+              <span class="font-mono text-xs text-slate-400">bash · uv</span>
+              <button type="button" data-i18n="common.copy" class="copy-code-btn px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 transition-colors">
+                Copy
+              </button>
+            </div>
+            <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13.5px] leading-7 font-mono text-slate-200"><code>git clone https://github.com/olivia-1106/grok-live-mcp.git
 cd grok-live-mcp
-cp .env.example .env          <span class="cmt"># then set XAI_API_KEY</span>
+cp .env.example .env          <span data-i18n="install.cmtKey" class="text-slate-500"># Edit .env and set XAI_API_KEY</span>
 uv venv
 uv pip install -e ".[dev]"
 uv run grok-live-mcp</code></pre>
           </div>
-        </div>
 
-        <div class="tabpanel" data-panel="pip">
-          <div class="code-block">
-            <div class="code-head">
-              <span class="code-title">bash</span>
-              <button class="copy-btn" type="button">Copy</button>
+          <!-- Panel: pip -->
+          <div data-panel="pip" class="tab-panel hidden rounded-2xl bg-[#0a0b11] border border-white/10 overflow-hidden shadow-xl shadow-black/30">
+            <div class="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.07]">
+              <span class="font-mono text-xs text-slate-400">bash · pip / venv</span>
+              <button type="button" data-i18n="common.copy" class="copy-code-btn px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 transition-colors">
+                Copy
+              </button>
             </div>
-            <pre><code>git clone https://github.com/olivia-1106/grok-live-mcp.git
+            <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13.5px] leading-7 font-mono text-slate-200"><code>git clone https://github.com/olivia-1106/grok-live-mcp.git
 cd grok-live-mcp
 python -m venv .venv
-source .venv/bin/activate     <span class="cmt"># Windows: .venv\Scripts\activate</span>
+source .venv/bin/activate     <span data-i18n="install.cmtWin" class="text-slate-500"># Windows: .venv\Scripts\activate</span>
 pip install -e ".[dev]"
-cp .env.example .env          <span class="cmt"># then set XAI_API_KEY</span>
+cp .env.example .env          <span data-i18n="install.cmtKey" class="text-slate-500"># Edit .env and set XAI_API_KEY</span>
 grok-live-mcp</code></pre>
           </div>
         </div>
-      </div>
 
-      <div class="note">
-        <strong>stdio transport.</strong> The server writes JSON-RPC frames to stdout, so all logging
-        goes to stderr. Set <code>LOG_LEVEL</code> to control verbosity without corrupting the stream.
-      </div>
-    </div>
-  </section>
-
-  <section class="section alt" id="configure">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">Client configuration</p>
-        <h2>Point your client at the server</h2>
-        <p class="sub">Replace <code>/ABSOLUTE/PATH/TO/grok-live-mcp</code> and the API key, then paste into your client config.</p>
-      </div>
-
-      <div class="tabs" data-group="client">
-        <div class="tablist" role="tablist" aria-label="MCP client">
-          <button role="tab" class="tab active" data-tab="cursor" aria-selected="true">Cursor</button>
-          <button role="tab" class="tab" data-tab="claude" aria-selected="false">Claude Desktop</button>
+        <!-- STDIO Transport Callout -->
+        <div data-i18n-html="install.note" class="mt-6 rounded-2xl bg-indigo-500/[0.06] border border-indigo-500/20 border-l-4 border-l-indigo-400 p-4 sm:p-5 text-sm text-slate-300 leading-relaxed">
+          <strong class="text-white font-semibold">STDIO transport note:</strong>
+          The server writes MCP JSON-RPC frames exclusively to <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stdout</code>, so all logs are routed to <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stderr</code>. Adjust <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-teal-300">LOG_LEVEL</code> without corrupting the protocol stream.
         </div>
+      </div>
+    </section>
 
-        <div class="tabpanel active" data-panel="cursor">
-          <p class="panel-meta"><code>~/.cursor/mcp.json</code> or <code>.cursor/mcp.json</code></p>
-          <div class="code-block">
-            <div class="code-head">
-              <span class="code-title">json · Cursor</span>
-              <button class="copy-btn" type="button">Copy</button>
-            </div>
-            <pre><code>{
-  "mcpServers": {
-    "grok-live-mcp": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "/ABSOLUTE/PATH/TO/grok-live-mcp",
-        "run",
-        "grok-live-mcp"
-      ],
-      "env": {
-        "XAI_API_KEY": "xai-your-api-key-here"
-      }
-    }
-  }
-}</code></pre>
-          </div>
-        </div>
-
-        <div class="tabpanel" data-panel="claude">
-          <p class="panel-meta"><code>claude_desktop_config.json</code></p>
-          <div class="code-block">
-            <div class="code-head">
-              <span class="code-title">json · Claude Desktop</span>
-              <button class="copy-btn" type="button">Copy</button>
-            </div>
-            <pre><code>{
-  "mcpServers": {
-    "grok-live-mcp": {
-      "command": "/ABSOLUTE/PATH/TO/grok-live-mcp/.venv/bin/grok-live-mcp",
-      "env": {
-        "XAI_API_KEY": "xai-your-api-key-here"
-      }
-    }
-  }
-}</code></pre>
-          </div>
-          <p class="panel-meta">
-            Windows: point <code>command</code> at <code>.venv\Scripts\grok-live-mcp.exe</code> instead.
+    <!-- ==================== INTERACTIVE CLIENT CONFIGURATION ==================== -->
+    <section id="configure" class="py-16 sm:py-24 border-t border-white/[0.06] bg-surface/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-8">
+          <p data-i18n="config.kicker" class="font-mono text-xs uppercase tracking-[0.14em] text-indigo-400 font-semibold mb-2.5">Client Configuration</p>
+          <h2 data-i18n="config.title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">Point your client at the server</h2>
+          <p data-i18n="config.sub" class="text-sm sm:text-base text-slate-400 leading-relaxed">
+            Customize your local clone path and API key below to generate a ready-to-paste MCP configuration. Values stay 100% in your browser.
           </p>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <section class="section" id="tools">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">Tools reference</p>
-        <h2>Tools and parameters</h2>
-        <p class="sub">Every tool returns a plain string: the answer, plus a <em>Sources</em> list when citations are available.</p>
-      </div>
-
-      <article class="tool" id="tool-ask">
-        <header class="tool-head">
-          <div>
-            <h3><code>ask_grok_realtime</code></h3>
-            <p class="tool-sub">Real-time Web Search and/or X Search with domain and date filters.</p>
+        <!-- Interactive Config Builder Inputs -->
+        <div class="rounded-2xl bg-surface border border-white/10 p-4 sm:p-6 mb-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="cfgPath" data-i18n="config.labelPath" class="block font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">
+                Absolute Repo Path
+              </label>
+              <input id="cfgPath" type="text" value="/ABSOLUTE/PATH/TO/grok-live-mcp" placeholder="/Users/you/projects/grok-live-mcp" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25 focus:outline-none font-mono text-xs sm:text-sm text-slate-100 placeholder-slate-600 transition-all" />
+            </div>
+            <div>
+              <label for="cfgKey" data-i18n="config.labelKey" class="block font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">
+                XAI_API_KEY (Optional Preview)
+              </label>
+              <input id="cfgKey" type="text" value="xai-your-api-key-here" placeholder="xai-..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25 focus:outline-none font-mono text-xs sm:text-sm text-slate-100 placeholder-slate-600 transition-all" />
+            </div>
           </div>
-          <span class="chip chip-accent">default model · grok-4.3</span>
-        </header>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>query</code> <span class="req">required</span></td><td>string</td><td>—</td><td>Question or research prompt needing up-to-date information.</td></tr>
-              <tr><td><code>search_mode</code></td><td><code>"both" | "web" | "x"</code></td><td><code>"both"</code></td><td>Which live search tools to enable.</td></tr>
-              <tr><td><code>model</code></td><td>string · null</td><td><code>XAI_DEFAULT_MODEL</code></td><td>Optional xAI model ID override.</td></tr>
-              <tr><td><code>allowed_domains</code></td><td>string[] · null</td><td><code>null</code></td><td>Restrict web search to at most 5 domains.</td></tr>
-              <tr><td><code>excluded_domains</code></td><td>string[] · null</td><td><code>null</code></td><td>Exclude up to 5 domains. Mutually exclusive with <code>allowed_domains</code>.</td></tr>
-              <tr><td><code>from_date</code></td><td>string · null</td><td><code>null</code></td><td>X search start date, <code>YYYY-MM-DD</code> (UTC).</td></tr>
-              <tr><td><code>to_date</code></td><td>string · null</td><td><code>null</code></td><td>X search end date, <code>YYYY-MM-DD</code> (UTC, exclusive).</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-
-      <article class="tool" id="tool-x">
-        <header class="tool-head">
-          <div>
-            <h3><code>search_x_posts</code></h3>
-            <p class="tool-sub">Public posts, threads, and sentiment on X, with handle filters and media understanding.</p>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span data-i18n="config.tip">Tip: Paste your local path once to update both Cursor and Claude Desktop configs automatically.</span>
+            <button id="cfgResetBtn" type="button" data-i18n="config.reset" class="font-mono text-indigo-400 hover:text-indigo-300 underline underline-offset-4">
+              Reset placeholders
+            </button>
           </div>
-          <span class="chip chip-accent">default model · grok-4.3</span>
-        </header>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>query</code> <span class="req">required</span></td><td>string</td><td>—</td><td>Topic, keywords, or question to investigate on X.</td></tr>
-              <tr><td><code>model</code></td><td>string · null</td><td><code>XAI_DEFAULT_MODEL</code></td><td>Optional xAI model ID override.</td></tr>
-              <tr><td><code>allowed_x_handles</code></td><td>string[] · null</td><td><code>null</code></td><td>Only search posts from these handles (max 20, <code>@</code> optional).</td></tr>
-              <tr><td><code>excluded_x_handles</code></td><td>string[] · null</td><td><code>null</code></td><td>Ignore these handles (max 20). Mutually exclusive with the allow list.</td></tr>
-              <tr><td><code>from_date</code></td><td>string · null</td><td><code>null</code></td><td>Start date, <code>YYYY-MM-DD</code> (00:00 UTC).</td></tr>
-              <tr><td><code>to_date</code></td><td>string · null</td><td><code>null</code></td><td>End date, <code>YYYY-MM-DD</code> (exclusive, 00:00 UTC).</td></tr>
-              <tr><td><code>enable_image_understanding</code></td><td>boolean</td><td><code>false</code></td><td>Let Grok inspect images attached to posts.</td></tr>
-              <tr><td><code>enable_video_understanding</code></td><td>boolean</td><td><code>false</code></td><td>Let Grok inspect videos attached to posts.</td></tr>
-            </tbody>
-          </table>
         </div>
-      </article>
 
-      <article class="tool" id="tool-code">
-        <header class="tool-head">
-          <div>
-            <h3><code>grok_code_reasoning</code></h3>
-            <p class="tool-sub">Debugging, architecture review, and quantitative analysis with an optional sandbox.</p>
+        <!-- Client Tabs -->
+        <div class="tab-group" data-group="client">
+          <div role="tablist" aria-label="MCP Client" class="inline-flex flex-wrap gap-1 p-1.5 rounded-xl bg-surface border border-white/10 mb-4">
+            <button role="tab" type="button" data-tab="cursor" aria-selected="true" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+              Cursor
+            </button>
+            <button role="tab" type="button" data-tab="claude-unix" aria-selected="false" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white border border-transparent">
+              Claude Desktop (macOS / Linux)
+            </button>
+            <button role="tab" type="button" data-tab="claude-win" aria-selected="false" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white border border-transparent">
+              Claude Desktop (Windows)
+            </button>
           </div>
-          <span class="chip chip-accent">default model · grok-4.7</span>
-        </header>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>prompt</code> <span class="req">required</span></td><td>string</td><td>—</td><td>Code snippet, bug report, math/data problem, or architecture question.</td></tr>
-              <tr><td><code>model</code></td><td>string · null</td><td><code>XAI_REASONING_MODEL</code></td><td>Optional xAI model ID override.</td></tr>
-              <tr><td><code>enable_code_interpreter</code></td><td>boolean</td><td><code>true</code></td><td>Run Python in xAI's server-side sandbox to verify calculations.</td></tr>
-              <tr><td><code>enable_web_search</code></td><td>boolean</td><td><code>false</code></td><td>Also enable live web search, e.g. for new library APIs or CVEs.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
 
-      <div class="panel errors">
-        <h3>Error behaviour</h3>
-        <p>Failures are returned as readable strings rather than raised, so the calling agent can recover.</p>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Prefix</th><th>Cause</th></tr></thead>
-            <tbody>
-              <tr><td><code>Configuration/Parameter Error</code></td><td>Missing API key, empty prompt, bad <code>YYYY-MM-DD</code>, &gt;5 domains, &gt;20 handles, or allow + exclude together.</td></tr>
-              <tr><td><code>Authentication Error</code></td><td>Invalid <code>XAI_API_KEY</code>.</td></tr>
-              <tr><td><code>Rate Limit / Timeout / Connection / xAI API Error</code></td><td>Upstream failures; the API message and HTTP status are included when available.</td></tr>
-            </tbody>
-          </table>
+          <!-- Panel: Cursor -->
+          <div data-panel="cursor" class="tab-panel">
+            <p class="text-xs sm:text-sm text-slate-400 mb-3 font-mono">
+              <span data-i18n="config.fileLabel">File:</span> <span class="text-slate-200">~/.cursor/mcp.json</span> <span data-i18n="common.or">or</span> <span class="text-slate-200">.cursor/mcp.json</span>
+            </p>
+            <div class="rounded-2xl bg-[#0a0b11] border border-white/10 overflow-hidden shadow-xl shadow-black/30">
+              <div class="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.07]">
+                <span class="font-mono text-xs text-slate-400">json · Cursor</span>
+                <button type="button" data-i18n="common.copy" class="copy-code-btn px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 transition-colors">
+                  Copy
+                </button>
+              </div>
+              <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13.5px] leading-6 font-mono text-slate-200"><code id="codeCursor"></code></pre>
+            </div>
+          </div>
+
+          <!-- Panel: Claude macOS/Linux -->
+          <div data-panel="claude-unix" class="tab-panel hidden">
+            <p class="text-xs sm:text-sm text-slate-400 mb-3 font-mono">
+              <span data-i18n="config.fileLabel">File:</span> <span class="text-slate-200">claude_desktop_config.json</span>
+            </p>
+            <div class="rounded-2xl bg-[#0a0b11] border border-white/10 overflow-hidden shadow-xl shadow-black/30">
+              <div class="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.07]">
+                <span class="font-mono text-xs text-slate-400">json · Claude Desktop (macOS / Linux)</span>
+                <button type="button" data-i18n="common.copy" class="copy-code-btn px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 transition-colors">
+                  Copy
+                </button>
+              </div>
+              <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13.5px] leading-6 font-mono text-slate-200"><code id="codeClaudeUnix"></code></pre>
+            </div>
+          </div>
+
+          <!-- Panel: Claude Windows -->
+          <div data-panel="claude-win" class="tab-panel hidden">
+            <p class="text-xs sm:text-sm text-slate-400 mb-3 font-mono">
+              <span data-i18n="config.fileLabel">File:</span> <span class="text-slate-200">%APPDATA%\Claude\claude_desktop_config.json</span>
+            </p>
+            <div class="rounded-2xl bg-[#0a0b11] border border-white/10 overflow-hidden shadow-xl shadow-black/30">
+              <div class="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.07]">
+                <span class="font-mono text-xs text-slate-400">json · Claude Desktop (Windows)</span>
+                <button type="button" data-i18n="common.copy" class="copy-code-btn px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 transition-colors">
+                  Copy
+                </button>
+              </div>
+              <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13.5px] leading-6 font-mono text-slate-200"><code id="codeClaudeWin"></code></pre>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section alt" id="environment">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">Environment</p>
-        <h2>Variables</h2>
-        <p class="sub">Loaded from your shell or a local <code>.env</code> file.</p>
-      </div>
-      <div class="table-scroll">
-        <table class="env-table">
-          <thead>
-            <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>XAI_API_KEY</code> <span class="req">required</span></td><td>—</td><td>Your xAI API key.</td></tr>
-            <tr><td><code>XAI_BASE_URL</code></td><td><code>https://api.x.ai/v1</code></td><td>xAI OpenAI-compatible base URL.</td></tr>
-            <tr><td><code>XAI_DEFAULT_MODEL</code></td><td><code>grok-4.3</code></td><td>Default model for <code>ask_grok_realtime</code> and <code>search_x_posts</code>.</td></tr>
-            <tr><td><code>XAI_REASONING_MODEL</code></td><td><code>grok-4.7</code></td><td>Default model for <code>grok_code_reasoning</code>.</td></tr>
-            <tr><td><code>XAI_TIMEOUT_SECONDS</code></td><td><code>120</code></td><td>HTTP request timeout in seconds.</td></tr>
-            <tr><td><code>LOG_LEVEL</code></td><td><code>INFO</code></td><td>Logging verbosity, always written to stderr.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+    <!-- ==================== TOOLS REFERENCE (MOBILE-ADAPTIVE) ==================== -->
+    <section id="tools" class="py-16 sm:py-24 border-t border-white/[0.06]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-8">
+          <p data-i18n="tools.kicker" class="font-mono text-xs uppercase tracking-[0.14em] text-indigo-400 font-semibold mb-2.5">Tools Reference</p>
+          <h2 data-i18n="tools.title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">Tools and parameters</h2>
+          <p data-i18n-html="tools.sub" class="text-sm sm:text-base text-slate-400">
+            Every tool returns a plain string: the synthesized answer, followed by a deduplicated <em class="text-slate-200">Sources</em> list when citations are available.
+          </p>
+        </div>
 
-  <section class="section" id="development">
-    <div class="wrap">
-      <div class="panel">
-        <h3>Development &amp; testing</h3>
-        <p>Lint, format check and tests also run on every push via GitHub Actions.</p>
-        <div class="code-block">
-          <div class="code-head">
-            <span class="code-title">bash</span>
-            <button class="copy-btn" type="button">Copy</button>
+        <!-- Quick Jump Pills -->
+        <div class="flex flex-wrap gap-2 mb-8">
+          <a href="#tool-ask" class="px-3 py-1.5 rounded-lg font-mono text-xs bg-surface border border-white/10 hover:border-indigo-400/50 text-indigo-300 transition-colors">ask_grok_realtime</a>
+          <a href="#tool-x" class="px-3 py-1.5 rounded-lg font-mono text-xs bg-surface border border-white/10 hover:border-teal-400/50 text-teal-300 transition-colors">search_x_posts</a>
+          <a href="#tool-code" class="px-3 py-1.5 rounded-lg font-mono text-xs bg-surface border border-white/10 hover:border-violet-400/50 text-violet-300 transition-colors">grok_code_reasoning</a>
+          <a href="#error-behaviour" data-i18n="errors.title" class="px-3 py-1.5 rounded-lg font-mono text-xs bg-surface border border-white/10 hover:border-white/30 text-slate-300 transition-colors">Error behaviour</a>
+        </div>
+
+        <!-- Tool Cards Container (Dynamically rendered in active language) -->
+        <div id="toolsContainer" class="space-y-8"></div>
+
+        <!-- Error Behaviour Panel -->
+        <div id="error-behaviour" class="mt-10 rounded-2xl bg-surface border border-white/10 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-white/[0.07]">
+            <h3 data-i18n="errors.title" class="text-lg font-semibold text-white mb-1.5">Error behaviour</h3>
+            <p data-i18n="errors.sub" class="text-sm text-slate-400">
+              Failures are returned as structured, readable strings rather than unhandled exceptions, allowing calling agents to gracefully self-correct.
+            </p>
           </div>
-          <pre><code>ruff check .
+          <!-- Desktop Error Table -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-white/[0.02] border-b border-white/[0.07] font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  <th data-i18n="errors.colPrefix" class="py-3 px-6 font-medium">Prefix</th>
+                  <th data-i18n="errors.colCause" class="py-3 px-6 font-medium">Cause</th>
+                </tr>
+              </thead>
+              <tbody id="errorsTableDesktop" class="divide-y divide-white/[0.06] text-slate-300"></tbody>
+            </table>
+          </div>
+          <!-- Mobile Error Cards -->
+          <div id="errorsCardsMobile" class="md:hidden divide-y divide-white/[0.07]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ENVIRONMENT VARIABLES ==================== -->
+    <section id="environment" class="py-16 sm:py-24 border-t border-white/[0.06] bg-surface/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-8">
+          <p data-i18n="env.kicker" class="font-mono text-xs uppercase tracking-[0.14em] text-indigo-400 font-semibold mb-2.5">Environment</p>
+          <h2 data-i18n="env.title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">Configuration variables</h2>
+          <p data-i18n-html="env.sub" class="text-sm sm:text-base text-slate-400">
+            Loaded automatically from your shell environment or a local <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">.env</code> file.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-surface border border-white/10 overflow-hidden">
+          <!-- Desktop Env Table -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-white/[0.02] border-b border-white/[0.07] font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  <th data-i18n="env.colVar" class="py-3.5 px-6 font-medium">Variable</th>
+                  <th data-i18n="env.colDef" class="py-3.5 px-6 font-medium">Default</th>
+                  <th data-i18n="env.colDesc" class="py-3.5 px-6 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody id="envTableDesktop" class="divide-y divide-white/[0.06]"></tbody>
+            </table>
+          </div>
+          <!-- Mobile Env Cards -->
+          <div id="envCardsMobile" class="md:hidden divide-y divide-white/[0.07]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DEVELOPMENT & TESTING ==================== -->
+    <section id="development" class="py-16 sm:py-20 border-t border-white/[0.06]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="rounded-2xl bg-surface border border-white/10 p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 data-i18n="dev.title" class="text-lg font-semibold text-white mb-1">Development &amp; testing</h3>
+              <p data-i18n="dev.sub" class="text-sm text-slate-400">Linting, formatting checks, and unit tests run on every push via GitHub Actions.</p>
+            </div>
+            <a href="https://github.com/olivia-1106/grok-live-mcp/actions" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-lg font-mono text-xs text-teal-300 bg-teal-400/10 border border-teal-400/25 hover:bg-teal-400/20 transition-colors">
+              <span data-i18n="dev.ci">CI Workflows</span> ↗
+            </a>
+          </div>
+          <div class="rounded-xl bg-[#0a0b11] border border-white/10 overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.07]">
+              <span class="font-mono text-xs text-slate-400">bash</span>
+              <button type="button" data-i18n="common.copy" class="copy-code-btn px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 transition-colors">
+                Copy
+              </button>
+            </div>
+            <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13.5px] leading-7 font-mono text-slate-200"><code>ruff check .
 ruff format --check .
 pytest -v</code></pre>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-</main>
+  </main>
 
-<footer class="footer">
-  <div class="wrap footer-inner">
-    <div>
-      <p class="footer-brand">grok-live-mcp</p>
-      <p class="footer-note">Released under the MIT License. Not affiliated with xAI.</p>
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="py-10 border-t border-white/[0.07] bg-canvas">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div>
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center font-mono font-bold text-white text-xs">g</span>
+          <span class="font-mono text-sm font-semibold text-white">grok-live-mcp</span>
+        </div>
+        <p data-i18n="footer.note" class="text-xs text-slate-500">Released under the MIT License. Independent open-source project, not affiliated with xAI.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-5 text-xs sm:text-sm text-slate-400">
+        <a href="https://github.com/olivia-1106/grok-live-mcp" target="_blank" rel="noopener noreferrer" class="hover:text-teal-300 transition-colors">GitHub</a>
+        <a href="https://glama.ai/mcp/servers/olivia-1106/grok-live-mcp" target="_blank" rel="noopener noreferrer" class="hover:text-teal-300 transition-colors">Glama MCP</a>
+        <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer" class="hover:text-teal-300 transition-colors">xAI Console</a>
+        <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer" data-i18n="footer.mcpSpec" class="hover:text-teal-300 transition-colors">MCP Spec</a>
+      </div>
     </div>
-    <div class="footer-links">
-      <a href="https://github.com/olivia-1106/grok-live-mcp">GitHub</a>
-      <a href="https://console.x.ai/">xAI Console</a>
-      <a href="https://modelcontextprotocol.io/">MCP spec</a>
-    </div>
-  </div>
-</footer>
+  </footer>
 
-<script src="app.js"></script>
+  <!-- ==================== INTERACTIVE APPLICATION & I18N SCRIPT ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------------
+         1. TRILINGUAL I18N DICTIONARY (EN / zh-CN / zh-TW)
+         ---------------------------------------------------------------- */
+      const TRANSLATIONS = {
+        en: {
+          pageTitle: "grok-live-mcp — Real-time Grok search for your MCP client",
+          skip: "Skip to content",
+          common: {
+            copy: "Copy",
+            copied: "Copied!",
+            copyJson: "Copy JSON",
+            toastCopied: "Copied to clipboard",
+            toastFallback: "Select text and press Ctrl/⌘+C",
+            toastReset: "Placeholders restored",
+            or: "or",
+            required: "required",
+            defaultLabel: "default",
+            typeLabel: "type"
+          },
+          nav: {
+            overview: "Overview",
+            capabilities: "Capabilities",
+            install: "Install",
+            installFull: "Quick Installation",
+            configure: "Configure",
+            configureFull: "Client Configuration",
+            tools: "Tools",
+            toolsFull: "Tools Reference",
+            env: "Env",
+            envFull: "Environment Variables",
+            viewGithub: "View on GitHub",
+            toggle: "Toggle navigation menu"
+          },
+          hero: {
+            badgeMcp: "Model Context Protocol",
+            badgeGlama: "Glama Registry",
+            titleLine1: "Live Grok search,",
+            titleLine2: "inside your editor.",
+            desc: 'A lightweight Python MCP server that exposes xAI Grok\'s real-time <strong class="text-slate-100 font-semibold">Web Search</strong>, <strong class="text-slate-100 font-semibold">X (Twitter) Search</strong>, and <strong class="text-slate-100 font-semibold">Code Reasoning</strong> through the <span class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/responses</span> API — built for Cursor, Claude Desktop, and local AI agents.',
+            ctaStart: "Quick Start",
+            ctaConfig: "Config Generator",
+            ctaTools: "Tools Reference"
+          },
+          overview: {
+            kicker: "Overview",
+            title: "Real retrieval, not a chat completion",
+            sub: 'Plain <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/chat/completions</code> calls do not perform live web or X retrieval. This server uses <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">AsyncOpenAI</code> against the xAI Responses endpoint so Grok drives server-side agentic tools natively.',
+            whyTitle: "Why the Responses API?",
+            whyDesc: 'xAI retired the legacy <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-indigo-300 border border-white/10">search_parameters</code> Chat Completions beta on <strong class="text-slate-200 font-medium">January 12, 2026</strong>. Instead of passing a search hint alongside a prompt, <code class="font-mono text-xs text-slate-200">grok-live-mcp</code> sends structured tool definitions to <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-teal-300 border border-white/10 break-all">https://api.x.ai/v1/responses</code> and returns a finished answer with deduplicated citation links.',
+            tick1: 'Server-side <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">web_search</code>, <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">x_search</code>, and <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">code_interpreter</code>',
+            tick2: "Citations automatically extracted and de-duplicated per response",
+            tick3: "Typed, agent-readable error strings instead of raw Python tracebacks",
+            tick4: "Zero-port STDIO transport — no daemon, no open localhost ports to manage",
+            archTitle: "Architecture",
+            archBadge: "STDIO Flow",
+            archHost: "Local MCP Host",
+            archServer: "Python · FastMCP Server"
+          },
+          cap: {
+            kicker: "Capabilities",
+            title: "Three specialized tools, one lightweight server",
+            c1Title: "Realtime web + X search",
+            c1Desc: "Ask any up-to-date question and let Grok query the live web and X simultaneously, or restrict to one source with domain and date bounds.",
+            c2Title: "Dedicated X intelligence",
+            c2Desc: "Monitor public posts, threads, and sentiment with handle allow/exclude lists (up to 20), UTC date windows, and optional image/video understanding.",
+            c3Title: "Code & quantitative reasoning",
+            c3Desc: "Deep debugging, architecture review, and numerical verification backed by xAI's server-side Python sandbox and optional live web lookup."
+          },
+          install: {
+            kicker: "Quick Installation",
+            title: "Clone, install, run",
+            sub: 'Requires Python 3.10+ and an xAI API key from <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-4 decoration-teal-400/40">console.x.ai</a>.',
+            tabUv: "uv (recommended)",
+            cmtKey: "# Edit .env and set XAI_API_KEY",
+            cmtWin: "# Windows: .venv\\Scripts\\activate",
+            note: '<strong class="text-white font-semibold">STDIO transport note:</strong> The server writes MCP JSON-RPC frames exclusively to <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stdout</code>, so all logs are routed to <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stderr</code>. Adjust <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-teal-300">LOG_LEVEL</code> without corrupting the protocol stream.'
+          },
+          config: {
+            kicker: "Client Configuration",
+            title: "Point your client at the server",
+            sub: "Customize your local clone path and API key below to generate a ready-to-paste MCP configuration. Values stay 100% in your browser.",
+            labelPath: "Absolute Repo Path",
+            labelKey: "XAI_API_KEY (Optional Preview)",
+            tip: "Tip: Paste your local path once to update both Cursor and Claude Desktop configs automatically.",
+            reset: "Reset placeholders",
+            fileLabel: "File:"
+          },
+          tools: {
+            kicker: "Tools Reference",
+            title: "Tools and parameters",
+            sub: 'Every tool returns a plain string: the synthesized answer, followed by a deduplicated <em class="text-slate-200">Sources</em> list when citations are available.',
+            colParam: "Parameter",
+            colType: "Type",
+            colDef: "Default",
+            colDesc: "Description",
+            exampleBtn: "Example JSON",
+            exampleHeader: "Sample MCP Tool Arguments",
+            defaultModelPrefix: "default · "
+          },
+          errors: {
+            title: "Error behaviour",
+            sub: "Failures are returned as structured, readable strings rather than unhandled exceptions, allowing calling agents to gracefully self-correct.",
+            colPrefix: "Prefix",
+            colCause: "Cause"
+          },
+          env: {
+            kicker: "Environment",
+            title: "Configuration variables",
+            sub: 'Loaded automatically from your shell environment or a local <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">.env</code> file.',
+            colVar: "Variable",
+            colDef: "Default",
+            colDesc: "Description"
+          },
+          dev: {
+            title: "Development & testing",
+            sub: "Linting, formatting checks, and unit tests run on every push via GitHub Actions.",
+            ci: "CI Workflows"
+          },
+          footer: {
+            note: "Released under the MIT License. Independent open-source project, not affiliated with xAI.",
+            mcpSpec: "MCP Spec"
+          }
+        },
+
+        "zh-CN": {
+          pageTitle: "grok-live-mcp — 为你的 MCP 客户端接入实时 Grok 搜索",
+          skip: "跳至主要内容",
+          common: {
+            copy: "复制",
+            copied: "已复制！",
+            copyJson: "复制 JSON",
+            toastCopied: "已复制到剪贴板",
+            toastFallback: "请选中文本后按 Ctrl/⌘+C 复制",
+            toastReset: "已恢复默认占位符",
+            or: "或",
+            required: "必填",
+            defaultLabel: "默认值",
+            typeLabel: "类型"
+          },
+          nav: {
+            overview: "概览",
+            capabilities: "核心能力",
+            install: "安装",
+            installFull: "快速安装",
+            configure: "客户端配置",
+            configureFull: "客户端配置",
+            tools: "工具文档",
+            toolsFull: "工具与参数参考",
+            env: "环境变量",
+            envFull: "环境变量配置",
+            viewGithub: "前往 GitHub 仓库",
+            toggle: "切换导航菜单"
+          },
+          hero: {
+            badgeMcp: "Model Context Protocol · MCP 服务",
+            badgeGlama: "Glama 收录页",
+            titleLine1: "实时 Grok 搜索，",
+            titleLine2: "直达你的编辑器。",
+            desc: '轻量级 Python MCP 服务器，基于 xAI <span class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/responses</span> 接口，将 Grok 的实时 <strong class="text-slate-100 font-semibold">网页搜索</strong>、<strong class="text-slate-100 font-semibold">X (Twitter) 检索</strong> 与 <strong class="text-slate-100 font-semibold">代码推理</strong> 能力无缝接入 Cursor、Claude Desktop 与本地 AI 智能体。',
+            ctaStart: "快速开始",
+            ctaConfig: "配置生成器",
+            ctaTools: "工具参考"
+          },
+          overview: {
+            kicker: "项目概览",
+            title: "真正的实时检索，而非普通对话补全",
+            sub: '常规的 <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/chat/completions</code> 请求无法执行实时网页或 X 检索。本服务通过 <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">AsyncOpenAI</code> 调用 xAI Responses 端点，由 Grok 原生驱动服务端智能体工具。',
+            whyTitle: "为什么采用 Responses API？",
+            whyDesc: 'xAI 已于 <strong class="text-slate-200 font-medium">2026 年 1 月 12 日</strong>正式下线旧版 Chat Completions 的 <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-indigo-300 border border-white/10">search_parameters</code> 测试参数。<code class="font-mono text-xs text-slate-200">grok-live-mcp</code> 直接向 <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-teal-300 border border-white/10 break-all">https://api.x.ai/v1/responses</code> 发送结构化工具定义，并返回带有去重引用链接的完整回答。',
+            tick1: '原生调用服务端 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">web_search</code>、<code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">x_search</code> 与 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">code_interpreter</code>',
+            tick2: "自动提取并去重每次回答中的参考来源链接",
+            tick3: "返回结构化、对智能体友好的错误提示，而非原始 Python 堆栈",
+            tick4: "零端口 STDIO 传输 — 无需常驻守护进程，也无需维护本地端口",
+            archTitle: "系统架构",
+            archBadge: "STDIO 通信流",
+            archHost: "本地 MCP 客户端宿主",
+            archServer: "Python · FastMCP 服务端"
+          },
+          cap: {
+            kicker: "核心能力",
+            title: "三大专精工具，一个轻量服务",
+            c1Title: "实时网页 + X 联合搜索",
+            c1Desc: "针对最新资讯发起提问，让 Grok 同时检索实时网页与 X 动态，也可按域名和日期范围限定单一信息源。",
+            c2Title: "专属 X 舆情与动态检索",
+            c2Desc: "追踪公开推文、长文串与社区情绪，支持最多 20 个账号白名单/排除列表、UTC 日期窗口及图片/视频理解。",
+            c3Title: "代码与定量推理",
+            c3Desc: "深度调试、架构评审与数值验证，内置 xAI 服务端 Python 沙箱执行环境，并可按需开启实时联网查文档。"
+          },
+          install: {
+            kicker: "快速安装",
+            title: "克隆、安装、运行",
+            sub: '需要 Python 3.10+ 环境，以及从 <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-4 decoration-teal-400/40">console.x.ai</a> 获取的 xAI API Key。',
+            tabUv: "uv（推荐）",
+            cmtKey: "# 编辑 .env 文件并填入 XAI_API_KEY",
+            cmtWin: "# Windows 请运行：.venv\\Scripts\\activate",
+            note: '<strong class="text-white font-semibold">STDIO 传输说明：</strong>服务端仅将 MCP JSON-RPC 数据帧输出至 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stdout</code>，所有日志均定向至 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stderr</code>。你可以放心调整 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-teal-300">LOG_LEVEL</code> 而不会破坏协议通信流。'
+          },
+          config: {
+            kicker: "客户端配置",
+            title: "将客户端指向本服务",
+            sub: "在下方填入本地项目路径与 API Key，即可实时生成可直接粘贴的 MCP 配置。所有输入仅在本地浏览器处理，不会上传。",
+            labelPath: "本地仓库绝对路径",
+            labelKey: "XAI_API_KEY（可选预览）",
+            tip: "提示：只需粘贴一次本地路径，即可同步更新 Cursor 与 Claude Desktop 的配置文件。",
+            reset: "恢复默认占位符",
+            fileLabel: "配置文件："
+          },
+          tools: {
+            kicker: "工具参考",
+            title: "工具列表与参数说明",
+            sub: '所有工具均返回纯文本字符串：综合后的回答正文，并在存在引用来源时自动附带去重后的 <em class="text-slate-200">Sources</em> 列表。',
+            colParam: "参数名",
+            colType: "类型",
+            colDef: "默认值",
+            colDesc: "说明",
+            exampleBtn: "示例 JSON",
+            exampleHeader: "MCP 工具调用参数示例",
+            defaultModelPrefix: "默认模型 · "
+          },
+          errors: {
+            title: "错误处理机制",
+            sub: "调用失败时会返回清晰可读的错误字符串而非直接抛出未捕获异常，便于上层 AI 智能体自动恢复或修正参数。",
+            colPrefix: "错误前缀",
+            colCause: "触发原因"
+          },
+          env: {
+            kicker: "环境变量",
+            title: "可配置环境变量",
+            sub: '自动从系统 Shell 环境或项目根目录的 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">.env</code> 文件加载。',
+            colVar: "变量名",
+            colDef: "默认值",
+            colDesc: "说明"
+          },
+          dev: {
+            title: "开发与测试",
+            sub: "每次推送代码都会通过 GitHub Actions 自动执行代码检查、格式校验与单元测试。",
+            ci: "查看 CI 流水线"
+          },
+          footer: {
+            note: "基于 MIT 协议开源发布。本项目为独立开源项目，与 xAI 官方无隶属关系。",
+            mcpSpec: "MCP 协议规范"
+          }
+        },
+
+        "zh-TW": {
+          pageTitle: "grok-live-mcp — 為你的 MCP 用戶端接入即時 Grok 搜尋",
+          skip: "跳至主要內容",
+          common: {
+            copy: "複製",
+            copied: "已複製！",
+            copyJson: "複製 JSON",
+            toastCopied: "已複製到剪貼簿",
+            toastFallback: "請選取文字後按 Ctrl/⌘+C 複製",
+            toastReset: "已恢復預設佔位符",
+            or: "或",
+            required: "必填",
+            defaultLabel: "預設值",
+            typeLabel: "型別"
+          },
+          nav: {
+            overview: "概覽",
+            capabilities: "核心能力",
+            install: "安裝",
+            installFull: "快速安裝",
+            configure: "用戶端設定",
+            configureFull: "用戶端設定",
+            tools: "工具文件",
+            toolsFull: "工具與參數參考",
+            env: "環境變數",
+            envFull: "環境變數設定",
+            viewGithub: "前往 GitHub 儲存庫",
+            toggle: "切換導覽選單"
+          },
+          hero: {
+            badgeMcp: "Model Context Protocol · MCP 服務",
+            badgeGlama: "Glama 收錄頁",
+            titleLine1: "即時 Grok 搜尋，",
+            titleLine2: "直達你的編輯器。",
+            desc: '輕量級 Python MCP 伺服器，透過 xAI <span class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/responses</span> 介面，將 Grok 的即時 <strong class="text-slate-100 font-semibold">網頁搜尋</strong>、<strong class="text-slate-100 font-semibold">X (Twitter) 檢索</strong> 與 <strong class="text-slate-100 font-semibold">程式碼推理</strong> 能力無縫接入 Cursor、Claude Desktop 與本地 AI 代理。',
+            ctaStart: "快速開始",
+            ctaConfig: "設定產生器",
+            ctaTools: "工具參考"
+          },
+          overview: {
+            kicker: "專案概覽",
+            title: "真正的即時檢索，而非一般對話補全",
+            sub: '傳統的 <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">/v1/chat/completions</code> 呼叫無法執行即時網頁或 X 檢索。本服務使用 <code class="font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">AsyncOpenAI</code> 連接 xAI Responses 端點，由 Grok 原生驅動伺服器端代理工具。',
+            whyTitle: "為什麼採用 Responses API？",
+            whyDesc: 'xAI 已於 <strong class="text-slate-200 font-medium">2026 年 1 月 12 日</strong>正式停用舊版 Chat Completions 的 <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-indigo-300 border border-white/10">search_parameters</code> 測試參數。<code class="font-mono text-xs text-slate-200">grok-live-mcp</code> 直接向 <code class="font-mono text-xs px-1.5 py-0.5 rounded-md bg-white/[0.06] text-teal-300 border border-white/10 break-all">https://api.x.ai/v1/responses</code> 傳送結構化工具定義，並回傳附帶去重引用連結的完整答案。',
+            tick1: '原生呼叫伺服器端 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">web_search</code>、<code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">x_search</code> 與 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">code_interpreter</code>',
+            tick2: "自動擷取並去重每次回應中的參考來源連結",
+            tick3: "回傳具型別且對代理友善的錯誤訊息，而非原始 Python 堆疊追蹤",
+            tick4: "零連接埠 STDIO 傳輸 — 無需常駐背景程式，也無須管理本機連接埠",
+            archTitle: "系統架構",
+            archBadge: "STDIO 傳輸流",
+            archHost: "本地 MCP 用戶端宿主",
+            archServer: "Python · FastMCP 伺服器"
+          },
+          cap: {
+            kicker: "核心能力",
+            title: "三大專精工具，一個輕量服務",
+            c1Title: "即時網頁 + X 聯合搜尋",
+            c1Desc: "針對最新資訊發起提問，讓 Grok 同時檢索即時網頁與 X 動態，亦可透過網域與日期範圍限定單一來源。",
+            c2Title: "專屬 X 輿情與貼文情報",
+            c2Desc: "追蹤公開貼文、討論串與社群風向，支援最多 20 組帳號允許／排除清單、UTC 日期區間與圖片／影片理解。",
+            c3Title: "程式碼與定量推理",
+            c3Desc: "深度除錯、架構審查與數值驗證，內建 xAI 伺服器端 Python 沙盒執行環境，並可按需啟用即時聯網查詢。"
+          },
+          install: {
+            kicker: "快速安裝",
+            title: "複製、安裝、執行",
+            sub: '需要 Python 3.10+ 環境，以及從 <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-4 decoration-teal-400/40">console.x.ai</a> 取得的 xAI API Key。',
+            tabUv: "uv（推薦）",
+            cmtKey: "# 編輯 .env 檔案並設定 XAI_API_KEY",
+            cmtWin: "# Windows 請執行：.venv\\Scripts\\activate",
+            note: '<strong class="text-white font-semibold">STDIO 傳輸說明：</strong>伺服器僅會將 MCP JSON-RPC 資料訊框輸出至 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stdout</code>，所有日誌皆導向 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-indigo-200">stderr</code>。可安心調整 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.07] text-teal-300">LOG_LEVEL</code> 而不會損壞協定串流。'
+          },
+          config: {
+            kicker: "用戶端設定",
+            title: "將用戶端指向本伺服器",
+            sub: "在下方填入本機專案路徑與 API Key，即可即時產生可直接貼上的 MCP 設定。所有資料僅於瀏覽器本機處理，不會上傳。",
+            labelPath: "本機儲存庫絕對路徑",
+            labelKey: "XAI_API_KEY（選填預覽）",
+            tip: "提示：只需貼上一次本機路徑，即可同步更新 Cursor 與 Claude Desktop 的設定檔。",
+            reset: "恢復預設佔位符",
+            fileLabel: "設定檔："
+          },
+          tools: {
+            kicker: "工具參考",
+            title: "工具清單與參數說明",
+            sub: '所有工具皆回傳純文字字串：彙整後的回答本文，並在具備引用來源時自動附上已去重的 <em class="text-slate-200">Sources</em> 清單。',
+            colParam: "參數名稱",
+            colType: "型別",
+            colDef: "預設值",
+            colDesc: "說明",
+            exampleBtn: "範例 JSON",
+            exampleHeader: "MCP 工具呼叫參數範例",
+            defaultModelPrefix: "預設模型 · "
+          },
+          errors: {
+            title: "錯誤處理機制",
+            sub: "呼叫失敗時會回傳結構化且易讀的錯誤字串，而非直接拋出未攔截例外，讓上層 AI 代理能優雅地自動修正。",
+            colPrefix: "錯誤前綴",
+            colCause: "觸發原因"
+          },
+          env: {
+            kicker: "環境變數",
+            title: "可設定環境變數",
+            sub: '自動從系統 Shell 環境或專案根目錄的 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">.env</code> 檔案載入。',
+            colVar: "變數名稱",
+            colDef: "預設值",
+            colDesc: "說明"
+          },
+          dev: {
+            title: "開發與測試",
+            sub: "每次推送程式碼皆會透過 GitHub Actions 自動執行語法檢查、格式驗證與單元測試。",
+            ci: "檢視 CI 工作流程"
+          },
+          footer: {
+            note: "依據 MIT 授權條款開源釋出。本專案為獨立開源專案，與 xAI 官方無隸屬關係。",
+            mcpSpec: "MCP 協定規範"
+          }
+        }
+      };
+
+      /* ----------------------------------------------------------------
+         2. LOCALIZED STRUCTURED DATA FOR TOOLS, ERRORS & ENV VARIABLES
+         ---------------------------------------------------------------- */
+      const TOOLS_DATA = [
+        {
+          id: "tool-ask",
+          name: "ask_grok_realtime",
+          model: "grok-4.3",
+          badgeClasses: "bg-indigo-500/15 text-indigo-200 border-indigo-400/30",
+          description: {
+            en: "Real-time Web Search and/or X Search with domain and UTC date filters.",
+            "zh-CN": "支持域名过滤与 UTC 日期范围的实时网页搜索与/或 X 搜索。",
+            "zh-TW": "支援網域過濾與 UTC 日期區間的即時網頁搜尋與／或 X 搜尋。"
+          },
+          exampleCall: {
+            query: "Latest release notes for FastMCP and Python 3.13 performance changes",
+            search_mode: "both",
+            allowed_domains: ["github.com", "docs.python.org"],
+            from_date: "2026-01-01"
+          },
+          params: [
+            {
+              name: "query", required: true, type: "string", def: "—",
+              desc: {
+                en: "Question or research prompt needing up-to-date information.",
+                "zh-CN": "需要获取最新信息的提问或调研指令。",
+                "zh-TW": "需要取得最新資訊的提問或研究指令。"
+              }
+            },
+            {
+              name: "search_mode", required: false, type: '"both" | "web" | "x"', def: '"both"',
+              desc: {
+                en: "Which live search tools to enable on the xAI server.",
+                "zh-CN": "指定在 xAI 服务端启用的实时搜索来源（全部、仅网页或仅 X）。",
+                "zh-TW": "指定於 xAI 伺服器端啟用的即時搜尋來源（兩者、僅網頁或僅 X）。"
+              }
+            },
+            {
+              name: "model", required: false, type: "string | null", def: "XAI_DEFAULT_MODEL",
+              desc: {
+                en: "Optional xAI model ID override.",
+                "zh-CN": "可选，覆盖默认使用的 xAI 模型 ID。",
+                "zh-TW": "選填，覆寫預設使用的 xAI 模型 ID。"
+              }
+            },
+            {
+              name: "allowed_domains", required: false, type: "string[] | null", def: "null",
+              desc: {
+                en: "Restrict web search to at most 5 domains.",
+                "zh-CN": "将网页搜索限定在最多 5 个指定域名内。",
+                "zh-TW": "將網頁搜尋限定於最多 5 個指定網域內。"
+              }
+            },
+            {
+              name: "excluded_domains", required: false, type: "string[] | null", def: "null",
+              desc: {
+                en: "Exclude up to 5 domains. Mutually exclusive with allowed_domains.",
+                "zh-CN": "排除最多 5 个域名，与 allowed_domains 互斥。",
+                "zh-TW": "排除最多 5 個網域，與 allowed_domains 互斥。"
+              }
+            },
+            {
+              name: "from_date", required: false, type: "string | null", def: "null",
+              desc: {
+                en: "X search start date in YYYY-MM-DD (00:00 UTC).",
+                "zh-CN": "X 搜索起始日期，格式为 YYYY-MM-DD（00:00 UTC）。",
+                "zh-TW": "X 搜尋起始日期，格式為 YYYY-MM-DD（00:00 UTC）。"
+              }
+            },
+            {
+              name: "to_date", required: false, type: "string | null", def: "null",
+              desc: {
+                en: "X search end date in YYYY-MM-DD (exclusive, 00:00 UTC).",
+                "zh-CN": "X 搜索截止日期（不含当日），格式为 YYYY-MM-DD（00:00 UTC）。",
+                "zh-TW": "X 搜尋截止日期（不含當日），格式為 YYYY-MM-DD（00:00 UTC）。"
+              }
+            }
+          ]
+        },
+        {
+          id: "tool-x",
+          name: "search_x_posts",
+          model: "grok-4.3",
+          badgeClasses: "bg-teal-500/10 text-teal-200 border-teal-400/30",
+          description: {
+            en: "Public posts, threads, and sentiment on X, with handle filters and optional media understanding.",
+            "zh-CN": "检索 X 平台公开推文、主题串与社区情绪，支持账号过滤与多模态媒体理解。",
+            "zh-TW": "檢索 X 平台公開貼文、討論串與社群風向，支援帳號過濾與多模態媒體理解。"
+          },
+          exampleCall: {
+            query: "Developer reactions to MCP Responses API migration",
+            allowed_x_handles: ["xai", "cursor_ai"],
+            from_date: "2026-01-12",
+            enable_image_understanding: true
+          },
+          params: [
+            {
+              name: "query", required: true, type: "string", def: "—",
+              desc: {
+                en: "Topic, keywords, or question to investigate on X.",
+                "zh-CN": "需要在 X 上检索的话题、关键词或问题。",
+                "zh-TW": "需要在 X 上檢索的話題、關鍵字或問題。"
+              }
+            },
+            {
+              name: "model", required: false, type: "string | null", def: "XAI_DEFAULT_MODEL",
+              desc: {
+                en: "Optional xAI model ID override.",
+                "zh-CN": "可选，覆盖默认使用的 xAI 模型 ID。",
+                "zh-TW": "選填，覆寫預設使用的 xAI 模型 ID。"
+              }
+            },
+            {
+              name: "allowed_x_handles", required: false, type: "string[] | null", def: "null",
+              desc: {
+                en: "Only search posts from these handles (max 20, @ optional).",
+                "zh-CN": "仅检索这些账号发布的推文（最多 20 个，@ 前缀可选）。",
+                "zh-TW": "僅檢索這些帳號發布的貼文（最多 20 個，@ 前綴選填）。"
+              }
+            },
+            {
+              name: "excluded_x_handles", required: false, type: "string[] | null", def: "null",
+              desc: {
+                en: "Ignore these handles (max 20). Mutually exclusive with allow list.",
+                "zh-CN": "忽略这些账号（最多 20 个），与允许列表互斥。",
+                "zh-TW": "忽略這些帳號（最多 20 個），與允許清單互斥。"
+              }
+            },
+            {
+              name: "from_date", required: false, type: "string | null", def: "null",
+              desc: {
+                en: "Start date in YYYY-MM-DD (00:00 UTC).",
+                "zh-CN": "起始日期，格式为 YYYY-MM-DD（00:00 UTC）。",
+                "zh-TW": "起始日期，格式為 YYYY-MM-DD（00:00 UTC）。"
+              }
+            },
+            {
+              name: "to_date", required: false, type: "string | null", def: "null",
+              desc: {
+                en: "End date in YYYY-MM-DD (exclusive, 00:00 UTC).",
+                "zh-CN": "截止日期（不含当日），格式为 YYYY-MM-DD（00:00 UTC）。",
+                "zh-TW": "截止日期（不含當日），格式為 YYYY-MM-DD（00:00 UTC）。"
+              }
+            },
+            {
+              name: "enable_image_understanding", required: false, type: "boolean", def: "false",
+              desc: {
+                en: "Allow Grok to inspect images attached to matched posts.",
+                "zh-CN": "允许 Grok 解析匹配推文中所附带的图片内容。",
+                "zh-TW": "允許 Grok 解析匹配貼文中所附帶的圖片內容。"
+              }
+            },
+            {
+              name: "enable_video_understanding", required: false, type: "boolean", def: "false",
+              desc: {
+                en: "Allow Grok to inspect videos attached to matched posts.",
+                "zh-CN": "允许 Grok 解析匹配推文中所附带的视频内容。",
+                "zh-TW": "允許 Grok 解析匹配貼文中所附帶的影片內容。"
+              }
+            }
+          ]
+        },
+        {
+          id: "tool-code",
+          name: "grok_code_reasoning",
+          model: "grok-4.7",
+          badgeClasses: "bg-violet-500/15 text-violet-200 border-violet-400/30",
+          description: {
+            en: "Debugging, architecture review, and quantitative analysis with an optional Python sandbox.",
+            "zh-CN": "面向代码调试、架构评审与定量分析的深度推理工具，可选开启 Python 沙箱。",
+            "zh-TW": "面向程式碼除錯、架構審查與定量分析的深度推理工具，可選啟用 Python 沙盒。"
+          },
+          exampleCall: {
+            prompt: "Verify the numerical stability of this rolling variance function and benchmark edge cases.",
+            enable_code_interpreter: true,
+            enable_web_search: false
+          },
+          params: [
+            {
+              name: "prompt", required: true, type: "string", def: "—",
+              desc: {
+                en: "Code snippet, bug report, math/data problem, or architecture question.",
+                "zh-CN": "代码片段、报错日志、数学/数据计算问题或架构设计提问。",
+                "zh-TW": "程式碼片段、錯誤報告、數學／資料運算問題或架構設計提問。"
+              }
+            },
+            {
+              name: "model", required: false, type: "string | null", def: "XAI_REASONING_MODEL",
+              desc: {
+                en: "Optional xAI model ID override.",
+                "zh-CN": "可选，覆盖默认使用的推理模型 ID。",
+                "zh-TW": "選填，覆寫預設使用的推理模型 ID。"
+              }
+            },
+            {
+              name: "enable_code_interpreter", required: false, type: "boolean", def: "true",
+              desc: {
+                en: "Run Python inside xAI's server-side sandbox to verify calculations.",
+                "zh-CN": "在 xAI 服务端 Python 沙箱中运行代码以验证计算结果。",
+                "zh-TW": "在 xAI 伺服器端 Python 沙盒中執行程式碼以驗證計算結果。"
+              }
+            },
+            {
+              name: "enable_web_search", required: false, type: "boolean", def: "false",
+              desc: {
+                en: "Also enable live web search for new library APIs or CVEs.",
+                "zh-CN": "同时启用实时网页搜索，适合核查最新依赖库 API 或 CVE 漏洞。",
+                "zh-TW": "同時啟用即時網頁搜尋，適合核查最新函式庫 API 或 CVE 漏洞。"
+              }
+            }
+          ]
+        }
+      ];
+
+      const ERRORS_DATA = [
+        {
+          prefix: "Configuration/Parameter Error",
+          badgeClasses: "bg-amber-500/10 text-amber-300 border-amber-500/20",
+          cause: {
+            en: 'Missing API key, empty prompt, invalid <code class="font-mono text-xs text-slate-300">YYYY-MM-DD</code>, &gt;5 domains, &gt;20 handles, or mutually exclusive allow + exclude lists.',
+            "zh-CN": '缺少 API Key、提示词为空、<code class="font-mono text-xs text-slate-300">YYYY-MM-DD</code> 日期格式无效、域名超过 5 个、账号超过 20 个，或同时传入了互斥的允许与排除列表。',
+            "zh-TW": '缺少 API Key、提示詞為空、<code class="font-mono text-xs text-slate-300">YYYY-MM-DD</code> 日期格式無效、網域超過 5 個、帳號超過 20 個，或同時傳入了互斥的允許與排除清單。'
+          }
+        },
+        {
+          prefix: "Authentication Error",
+          badgeClasses: "bg-rose-500/10 text-rose-300 border-rose-500/20",
+          cause: {
+            en: 'Invalid or revoked <code class="font-mono text-xs text-slate-300">XAI_API_KEY</code>.',
+            "zh-CN": '<code class="font-mono text-xs text-slate-300">XAI_API_KEY</code> 无效、填写错误或已被吊销。',
+            "zh-TW": '<code class="font-mono text-xs text-slate-300">XAI_API_KEY</code> 無效、填寫錯誤或已被撤銷。'
+          }
+        },
+        {
+          prefix: "Rate Limit / Timeout / Connection / xAI API Error",
+          badgeClasses: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
+          cause: {
+            en: "Upstream API failures; includes HTTP status code and upstream error message whenever available.",
+            "zh-CN": "上游接口限流、超时、网络连接失败或服务端异常；若可用，将附带 HTTP 状态码与原始错误信息。",
+            "zh-TW": "上游介面限流、逾時、網路連線失敗或伺服器端異常；若可用，將附帶 HTTP 狀態碼與原始錯誤訊息。"
+          }
+        }
+      ];
+
+      const ENV_VARS = [
+        {
+          name: "XAI_API_KEY", required: true, def: "—",
+          desc: {
+            en: "Your xAI API key from console.x.ai.",
+            "zh-CN": "从 console.x.ai 获取的 xAI API 密钥。",
+            "zh-TW": "從 console.x.ai 取得的 xAI API 金鑰。"
+          }
+        },
+        {
+          name: "XAI_BASE_URL", required: false, def: "https://api.x.ai/v1",
+          desc: {
+            en: "xAI OpenAI-compatible API base URL.",
+            "zh-CN": "xAI 兼容 OpenAI 协议的 API 基础地址。",
+            "zh-TW": "xAI 相容 OpenAI 協定的 API 基礎網址。"
+          }
+        },
+        {
+          name: "XAI_DEFAULT_MODEL", required: false, def: "grok-4.3",
+          desc: {
+            en: "Default model for ask_grok_realtime and search_x_posts.",
+            "zh-CN": "ask_grok_realtime 与 search_x_posts 默认使用的模型。",
+            "zh-TW": "ask_grok_realtime 與 search_x_posts 預設使用的模型。"
+          }
+        },
+        {
+          name: "XAI_REASONING_MODEL", required: false, def: "grok-4.7",
+          desc: {
+            en: "Default model for grok_code_reasoning.",
+            "zh-CN": "grok_code_reasoning 默认使用的推理模型。",
+            "zh-TW": "grok_code_reasoning 預設使用的推理模型。"
+          }
+        },
+        {
+          name: "XAI_TIMEOUT_SECONDS", required: false, def: "120",
+          desc: {
+            en: "HTTP request timeout in seconds.",
+            "zh-CN": "HTTP 请求超时时间（单位：秒）。",
+            "zh-TW": "HTTP 請求逾時時間（單位：秒）。"
+          }
+        },
+        {
+          name: "LOG_LEVEL", required: false, def: "INFO",
+          desc: {
+            en: "Logging verbosity (always written to stderr).",
+            "zh-CN": "日志输出级别（始终写入 stderr，不污染 MCP 通信流）。",
+            "zh-TW": "日誌輸出等級（始終寫入 stderr，不污染 MCP 傳輸串流）。"
+          }
+        }
+      ];
+
+      /* ----------------------------------------------------------------
+         3. LANGUAGE STATE MANAGEMENT
+         ---------------------------------------------------------------- */
+      const STORAGE_KEY = "grok_live_mcp_lang";
+      let currentLang = "en";
+
+      function detectInitialLang() {
+        try {
+          const saved = window.localStorage.getItem(STORAGE_KEY);
+          if (saved && TRANSLATIONS[saved]) return saved;
+        } catch (err) {
+          // Ignore storage access restrictions in sandboxed previews
+        }
+
+        const navLang = (navigator.language || "en").toLowerCase();
+        if (navLang.startsWith("zh")) {
+          if (navLang.includes("tw") || navLang.includes("hk") || navLang.includes("mo") || navLang.includes("hant")) {
+            return "zh-TW";
+          }
+          return "zh-CN";
+        }
+        return "en";
+      }
+
+      function getNestedText(lang, path) {
+        const parts = path.split(".");
+        let cursor = TRANSLATIONS[lang] || TRANSLATIONS.en;
+        for (let i = 0; i < parts.length; i++) {
+          if (cursor && Object.prototype.hasOwnProperty.call(cursor, parts[i])) {
+            cursor = cursor[parts[i]];
+          } else {
+            return "";
+          }
+        }
+        return cursor;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /* ----------------------------------------------------------------
+         4. RENDER TOOLS, ERRORS & ENV TABLES IN ACTIVE LANGUAGE
+         ---------------------------------------------------------------- */
+      function renderTools() {
+        const container = document.getElementById("toolsContainer");
+        if (!container) return;
+
+        // Preserve any currently expanded Example JSON drawers across language switches
+        const openIds = {};
+        container.querySelectorAll("article").forEach(function (art) {
+          const drawer = art.querySelector(".example-drawer");
+          if (drawer && !drawer.classList.contains("hidden")) {
+            openIds[art.id] = true;
+          }
+        });
+
+        const t = TRANSLATIONS[currentLang];
+
+        container.innerHTML = TOOLS_DATA.map(function (tool) {
+          const isOpen = !!openIds[tool.id];
+          const exampleJson = JSON.stringify(tool.exampleCall, null, 2);
+          const toolDesc = tool.description[currentLang] || tool.description.en;
+
+          const desktopRows = tool.params.map(function (p) {
+            const reqBadge = p.required
+              ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded font-mono text-[10px] uppercase tracking-wider bg-teal-400/10 text-teal-300 border border-teal-400/30">' + escapeHtml(t.common.required) + "</span>"
+              : "";
+            const defCell = p.def === "—"
+              ? '<span class="text-slate-500">—</span>'
+              : '<code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/[0.05] text-indigo-200">' + escapeHtml(p.def) + "</code>";
+            const descText = p.desc[currentLang] || p.desc.en;
+
+            return (
+              '<tr class="hover:bg-white/[0.02] transition-colors">' +
+                '<td class="py-3.5 px-5 whitespace-nowrap"><code class="font-mono text-xs font-medium text-slate-100">' + escapeHtml(p.name) + "</code>" + reqBadge + "</td>" +
+                '<td class="py-3.5 px-5 whitespace-nowrap"><code class="font-mono text-xs text-slate-300">' + escapeHtml(p.type) + "</code></td>" +
+                '<td class="py-3.5 px-5 whitespace-nowrap">' + defCell + "</td>" +
+                '<td class="py-3.5 px-5 text-slate-400 text-sm leading-relaxed">' + escapeHtml(descText) + "</td>" +
+              "</tr>"
+            );
+          }).join("");
+
+          const mobileCards = tool.params.map(function (p) {
+            const reqBadge = p.required
+              ? '<span class="px-1.5 py-0.5 rounded font-mono text-[10px] uppercase tracking-wider bg-teal-400/10 text-teal-300 border border-teal-400/30">' + escapeHtml(t.common.required) + "</span>"
+              : "";
+            const defChip = p.def === "—"
+              ? ""
+              : '<span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">' + escapeHtml(t.common.defaultLabel) + ': <code class="px-1.5 py-0.5 rounded bg-white/[0.06] text-indigo-200 break-all">' + escapeHtml(p.def) + "</code></span>";
+            const descText = p.desc[currentLang] || p.desc.en;
+
+            return (
+              '<div class="p-4 space-y-2">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<code class="font-mono text-xs font-semibold text-white bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">' + escapeHtml(p.name) + "</code>" +
+                  reqBadge +
+                "</div>" +
+                '<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">' +
+                  '<span class="font-mono text-[11px] text-slate-400">' + escapeHtml(t.common.typeLabel) + ': <code class="text-slate-200">' + escapeHtml(p.type) + "</code></span>" +
+                  defChip +
+                "</div>" +
+                '<p class="text-xs leading-relaxed text-slate-400">' + escapeHtml(descText) + "</p>" +
+              "</div>"
+            );
+          }).join("");
+
+          return (
+            '<article id="' + tool.id + '" class="rounded-2xl bg-surface border border-white/10 overflow-hidden shadow-lg shadow-black/20">' +
+              '<header class="p-5 sm:p-6 border-b border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+                '<div>' +
+                  '<div class="flex flex-wrap items-center gap-2.5 mb-1.5">' +
+                    '<h3><code class="font-mono text-sm sm:text-base font-semibold px-2.5 py-1 rounded-lg border ' + tool.badgeClasses + '">' + escapeHtml(tool.name) + "</code></h3>" +
+                    '<span class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-white/[0.04] text-slate-300 border border-white/10">' + escapeHtml(t.tools.defaultModelPrefix + tool.model) + "</span>" +
+                  "</div>" +
+                  '<p class="text-sm text-slate-400">' + escapeHtml(toolDesc) + "</p>" +
+                "</div>" +
+                '<button type="button" class="toggle-example-btn self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-mono text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-indigo-500/15 border border-white/10 hover:border-indigo-400/40 transition-all" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
+                  '<span>' + escapeHtml(t.tools.exampleBtn) + "</span>" +
+                  '<svg class="w-3.5 h-3.5 transition-transform duration-200 ' + (isOpen ? "rotate-180" : "") + '" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>' +
+                "</button>" +
+              "</header>" +
+
+              '<div class="example-drawer ' + (isOpen ? "" : "hidden ") + 'border-b border-white/[0.07] bg-[#090a10] p-4 sm:p-5">' +
+                '<div class="flex items-center justify-between mb-2">' +
+                  '<span class="font-mono text-[11px] uppercase tracking-wider text-slate-500">' + escapeHtml(t.tools.exampleHeader) + "</span>" +
+                  '<button type="button" data-copy="' + escapeHtml(exampleJson) + '" class="copy-trigger px-2.5 py-1 rounded-lg font-mono text-xs text-slate-300 hover:text-white bg-white/[0.05] hover:bg-indigo-500/20 border border-white/10 transition-colors">' + escapeHtml(t.common.copyJson) + "</button>" +
+                "</div>" +
+                '<pre class="overflow-x-auto text-xs font-mono leading-6 text-teal-200/90"><code>' + escapeHtml(exampleJson) + "</code></pre>" +
+              "</div>" +
+
+              '<div class="hidden md:block overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead>' +
+                    '<tr class="bg-white/[0.02] border-b border-white/[0.07] font-mono text-[11px] uppercase tracking-wider text-slate-400">' +
+                      '<th class="py-3 px-5 font-medium">' + escapeHtml(t.tools.colParam) + "</th>" +
+                      '<th class="py-3 px-5 font-medium">' + escapeHtml(t.tools.colType) + "</th>" +
+                      '<th class="py-3 px-5 font-medium">' + escapeHtml(t.tools.colDef) + "</th>" +
+                      '<th class="py-3 px-5 font-medium">' + escapeHtml(t.tools.colDesc) + "</th>" +
+                    "</tr>" +
+                  "</thead>" +
+                  '<tbody class="divide-y divide-white/[0.06]">' + desktopRows + "</tbody>" +
+                "</table>" +
+              "</div>" +
+
+              '<div class="md:hidden divide-y divide-white/[0.07]">' + mobileCards + "</div>" +
+            "</article>"
+          );
+        }).join("");
+      }
+
+      function renderErrors() {
+        const desktopBody = document.getElementById("errorsTableDesktop");
+        const mobileBody = document.getElementById("errorsCardsMobile");
+        if (!desktopBody || !mobileBody) return;
+
+        desktopBody.innerHTML = ERRORS_DATA.map(function (item) {
+          const causeHtml = item.cause[currentLang] || item.cause.en;
+          return (
+            '<tr class="hover:bg-white/[0.02]">' +
+              '<td class="py-3.5 px-6 whitespace-nowrap"><code class="font-mono text-xs px-2 py-0.5 rounded border ' + item.badgeClasses + '">' + escapeHtml(item.prefix) + "</code></td>" +
+              '<td class="py-3.5 px-6 text-slate-400">' + causeHtml + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        mobileBody.innerHTML = ERRORS_DATA.map(function (item) {
+          const causeHtml = item.cause[currentLang] || item.cause.en;
+          return (
+            '<div class="p-4 space-y-2">' +
+              '<code class="inline-block font-mono text-xs px-2 py-0.5 rounded border ' + item.badgeClasses + '">' + escapeHtml(item.prefix) + "</code>" +
+              '<p class="text-xs leading-relaxed text-slate-400">' + causeHtml + "</p>" +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      function renderEnvVars() {
+        const desktopBody = document.getElementById("envTableDesktop");
+        const mobileBody = document.getElementById("envCardsMobile");
+        if (!desktopBody || !mobileBody) return;
+
+        const t = TRANSLATIONS[currentLang];
+
+        desktopBody.innerHTML = ENV_VARS.map(function (item) {
+          const req = item.required
+            ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded font-mono text-[10px] uppercase tracking-wider bg-teal-400/10 text-teal-300 border border-teal-400/30">' + escapeHtml(t.common.required) + "</span>"
+            : "";
+          const defVal = item.def === "—"
+            ? '<span class="text-slate-500">—</span>'
+            : '<code class="font-mono text-xs px-2 py-0.5 rounded bg-white/[0.05] text-indigo-200">' + escapeHtml(item.def) + "</code>";
+          const descText = item.desc[currentLang] || item.desc.en;
+
+          return (
+            '<tr class="hover:bg-white/[0.02]">' +
+              '<td class="py-3.5 px-6 whitespace-nowrap"><code class="font-mono text-xs font-medium text-white">' + escapeHtml(item.name) + "</code>" + req + "</td>" +
+              '<td class="py-3.5 px-6 whitespace-nowrap">' + defVal + "</td>" +
+              '<td class="py-3.5 px-6 text-slate-400">' + escapeHtml(descText) + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        mobileBody.innerHTML = ENV_VARS.map(function (item) {
+          const req = item.required
+            ? '<span class="px-1.5 py-0.5 rounded font-mono text-[10px] uppercase tracking-wider bg-teal-400/10 text-teal-300 border border-teal-400/30">' + escapeHtml(t.common.required) + "</span>"
+            : "";
+          const defRow = item.def === "—"
+            ? ""
+            : '<div class="font-mono text-[11px] text-slate-400">' + escapeHtml(t.common.defaultLabel) + ': <code class="px-1.5 py-0.5 rounded bg-white/[0.06] text-indigo-200 break-all">' + escapeHtml(item.def) + "</code></div>";
+          const descText = item.desc[currentLang] || item.desc.en;
+
+          return (
+            '<div class="p-4 space-y-1.5">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<code class="font-mono text-xs font-semibold text-white">' + escapeHtml(item.name) + "</code>" + req +
+              "</div>" +
+              defRow +
+              '<p class="text-xs text-slate-400 leading-relaxed">' + escapeHtml(descText) + "</p>" +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      /* ----------------------------------------------------------------
+         5. APPLY LANGUAGE ACROSS STATIC DOM + DYNAMIC RENDERERS
+         ---------------------------------------------------------------- */
+      function setLanguage(lang, persist) {
+        if (!TRANSLATIONS[lang]) lang = "en";
+        currentLang = lang;
+
+        document.documentElement.lang = lang;
+        document.title = TRANSLATIONS[lang].pageTitle;
+
+        // Update plain-text i18n nodes
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          const val = getNestedText(lang, key);
+          if (val) el.textContent = val;
+        });
+
+        // Update rich-HTML i18n nodes
+        document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n-html");
+          const val = getNestedText(lang, key);
+          if (val) el.innerHTML = val;
+        });
+
+        // Update active state on the 3-way language switcher buttons
+        document.querySelectorAll(".lang-btn").forEach(function (btn) {
+          const isActive = btn.getAttribute("data-lang") === lang;
+          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          if (isActive) {
+            btn.classList.add("bg-indigo-500/25", "text-indigo-200", "shadow-sm");
+            btn.classList.remove("text-slate-400");
+          } else {
+            btn.classList.remove("bg-indigo-500/25", "text-indigo-200", "shadow-sm");
+            btn.classList.add("text-slate-400");
+          }
+        });
+
+        // Re-render localized tables and mobile cards
+        renderTools();
+        renderErrors();
+        renderEnvVars();
+
+        if (persist) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, lang);
+          } catch (err) {
+            // Safe fallback if localStorage is blocked
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------
+         6. INTERACTIVE MCP CONFIG GENERATOR
+         ---------------------------------------------------------------- */
+      const DEFAULT_PATH = "/ABSOLUTE/PATH/TO/grok-live-mcp";
+      const DEFAULT_KEY = "xai-your-api-key-here";
+
+      function updateClientConfigs() {
+        const pathInput = document.getElementById("cfgPath");
+        const keyInput = document.getElementById("cfgKey");
+        const rawPath = (pathInput && pathInput.value.trim()) ? pathInput.value.trim() : DEFAULT_PATH;
+        const apiKey = (keyInput && keyInput.value.trim()) ? keyInput.value.trim() : DEFAULT_KEY;
+
+        const cleanUnixPath = rawPath.replace(/[\\/]+$/, "");
+        const cleanWinPath = cleanUnixPath.replace(/\//g, "\\");
+
+        const cursorConfig = {
+          mcpServers: {
+            "grok-live-mcp": {
+              command: "uv",
+              args: ["--directory", cleanUnixPath, "run", "grok-live-mcp"],
+              env: { XAI_API_KEY: apiKey }
+            }
+          }
+        };
+
+        const claudeUnixConfig = {
+          mcpServers: {
+            "grok-live-mcp": {
+              command: cleanUnixPath + "/.venv/bin/grok-live-mcp",
+              env: { XAI_API_KEY: apiKey }
+            }
+          }
+        };
+
+        const claudeWinConfig = {
+          mcpServers: {
+            "grok-live-mcp": {
+              command: cleanWinPath + "\\.venv\\Scripts\\grok-live-mcp.exe",
+              env: { XAI_API_KEY: apiKey }
+            }
+          }
+        };
+
+        const elCursor = document.getElementById("codeCursor");
+        const elUnix = document.getElementById("codeClaudeUnix");
+        const elWin = document.getElementById("codeClaudeWin");
+
+        if (elCursor) elCursor.textContent = JSON.stringify(cursorConfig, null, 2);
+        if (elUnix) elUnix.textContent = JSON.stringify(claudeUnixConfig, null, 2);
+        if (elWin) elWin.textContent = JSON.stringify(claudeWinConfig, null, 2);
+      }
+
+      /* ----------------------------------------------------------------
+         7. CLIPBOARD COPY HELPER (Safe for iFrame / Mobile Browsers)
+         ---------------------------------------------------------------- */
+      let toastTimer = null;
+
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        const toastText = document.getElementById("toastText");
+        if (!toast || !toastText) return;
+
+        toastText.textContent = message;
+        toast.classList.remove("opacity-0", "translate-y-3");
+        toast.classList.add("opacity-100", "translate-y-0");
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.add("opacity-0", "translate-y-3");
+          toast.classList.remove("opacity-100", "translate-y-0");
+        }, 2000);
+      }
+
+      function markCopied(triggerButton) {
+        const t = TRANSLATIONS[currentLang].common;
+        showToast(t.toastCopied);
+        if (triggerButton) {
+          const isJsonBtn = triggerButton.closest(".example-drawer") !== null;
+          triggerButton.textContent = t.copied;
+          triggerButton.classList.add("text-teal-300", "border-teal-400/50");
+          setTimeout(function () {
+            const latestCommon = TRANSLATIONS[currentLang].common;
+            triggerButton.textContent = isJsonBtn ? latestCommon.copyJson : latestCommon.copy;
+            triggerButton.classList.remove("text-teal-300", "border-teal-400/50");
+          }, 1600);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.top = "-9999px";
+          area.style.left = "-9999px";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.focus();
+          area.select();
+          area.setSelectionRange(0, area.value.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(area);
+          return ok;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function copyToClipboard(text, triggerButton) {
+        const t = TRANSLATIONS[currentLang].common;
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () {
+            markCopied(triggerButton);
+          }, function () {
+            if (fallbackCopy(text)) markCopied(triggerButton);
+            else showToast(t.toastFallback);
+          });
+        } else if (fallbackCopy(text)) {
+          markCopied(triggerButton);
+        } else {
+          showToast(t.toastFallback);
+        }
+      }
+
+      /* ----------------------------------------------------------------
+         8. TAB SWITCHING WITH KEYBOARD ACCESSIBILITY
+         ---------------------------------------------------------------- */
+      function initTabs() {
+        document.querySelectorAll(".tab-group").forEach(function (group) {
+          const tabs = Array.prototype.slice.call(group.querySelectorAll(".tab-btn"));
+          const panels = Array.prototype.slice.call(group.querySelectorAll(".tab-panel"));
+
+          function activate(tabName) {
+            tabs.forEach(function (btn) {
+              const isActive = btn.getAttribute("data-tab") === tabName;
+              btn.setAttribute("aria-selected", isActive ? "true" : "false");
+              if (isActive) {
+                btn.classList.add("bg-indigo-500/20", "text-indigo-200", "border-indigo-400/30");
+                btn.classList.remove("text-slate-400", "border-transparent");
+              } else {
+                btn.classList.remove("bg-indigo-500/20", "text-indigo-200", "border-indigo-400/30");
+                btn.classList.add("text-slate-400", "border-transparent");
+              }
+            });
+
+            panels.forEach(function (panel) {
+              const isMatch = panel.getAttribute("data-panel") === tabName;
+              panel.classList.toggle("hidden", !isMatch);
+            });
+          }
+
+          tabs.forEach(function (btn, idx) {
+            btn.addEventListener("click", function () {
+              activate(btn.getAttribute("data-tab"));
+            });
+            btn.addEventListener("keydown", function (e) {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              e.preventDefault();
+              const delta = e.key === "ArrowRight" ? 1 : -1;
+              const nextBtn = tabs[(idx + delta + tabs.length) % tabs.length];
+              nextBtn.focus();
+              activate(nextBtn.getAttribute("data-tab"));
+            });
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------
+         9. MOBILE DRAWER, LANGUAGE BUTTONS & EVENT DELEGATION
+         ---------------------------------------------------------------- */
+      function initInteractions() {
+        const menuBtn = document.getElementById("mobileMenuBtn");
+        const drawer = document.getElementById("mobileDrawer");
+        const iconOpen = document.getElementById("iconMenuOpen");
+        const iconClose = document.getElementById("iconMenuClose");
+
+        function setMenuOpen(isOpen) {
+          if (!drawer || !menuBtn) return;
+          drawer.classList.toggle("hidden", !isOpen);
+          menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          if (iconOpen) iconOpen.classList.toggle("hidden", isOpen);
+          if (iconClose) iconClose.classList.toggle("hidden", !isOpen);
+        }
+
+        if (menuBtn) {
+          menuBtn.addEventListener("click", function () {
+            const currentlyOpen = menuBtn.getAttribute("aria-expanded") === "true";
+            setMenuOpen(!currentlyOpen);
+          });
+        }
+
+        document.querySelectorAll(".mobile-nav-link").forEach(function (link) {
+          link.addEventListener("click", function () {
+            setMenuOpen(false);
+          });
+        });
+
+        // 3-Way Language Switcher Listeners
+        document.querySelectorAll(".lang-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            setLanguage(btn.getAttribute("data-lang"), true);
+          });
+        });
+
+        // Config builder listeners
+        const cfgPath = document.getElementById("cfgPath");
+        const cfgKey = document.getElementById("cfgKey");
+        const cfgResetBtn = document.getElementById("cfgResetBtn");
+
+        if (cfgPath) cfgPath.addEventListener("input", updateClientConfigs);
+        if (cfgKey) cfgKey.addEventListener("input", updateClientConfigs);
+        if (cfgResetBtn) {
+          cfgResetBtn.addEventListener("click", function () {
+            if (cfgPath) cfgPath.value = DEFAULT_PATH;
+            if (cfgKey) cfgKey.value = DEFAULT_KEY;
+            updateClientConfigs();
+            showToast(TRANSLATIONS[currentLang].common.toastReset);
+          });
+        }
+
+        // Event delegation for Copy buttons and Example JSON drawers
+        document.addEventListener("click", function (event) {
+          const copyBtn = event.target.closest(".copy-code-btn");
+          if (copyBtn) {
+            const codeEl = copyBtn.closest("div").parentElement.querySelector("pre code");
+            if (codeEl) {
+              copyToClipboard(codeEl.innerText.replace(/\u00a0/g, " "), copyBtn);
+            }
+            return;
+          }
+
+          const directCopy = event.target.closest(".copy-trigger");
+          if (directCopy) {
+            const text = directCopy.getAttribute("data-copy");
+            if (text) copyToClipboard(text, directCopy);
+            return;
+          }
+
+          const toggleEx = event.target.closest(".toggle-example-btn");
+          if (toggleEx) {
+            const article = toggleEx.closest("article");
+            const drawerEl = article && article.querySelector(".example-drawer");
+            const chevron = toggleEx.querySelector("svg");
+            if (drawerEl) {
+              const isNowOpen = drawerEl.classList.toggle("hidden") === false;
+              toggleEx.setAttribute("aria-expanded", isNowOpen ? "true" : "false");
+              if (chevron) chevron.classList.toggle("rotate-180", isNowOpen);
+            }
+          }
+        });
+      }
+
+      /* ----------------------------------------------------------------
+         10. INITIALIZE ON DOM READY
+         ---------------------------------------------------------------- */
+      try {
+        updateClientConfigs();
+        initTabs();
+        initInteractions();
+        setLanguage(detectInitialLang(), false);
+      } catch (err) {
+        console.error("Failed to initialize grok-live-mcp docs UI:", err);
+      }
+    })();
+  </script>
 </body>
 </html>
+```
