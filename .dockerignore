@@ -1,0 +1,26 @@
+# Python environment and build output
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.py[cod]
+
+# Tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# VCS and CI
+.git/
+.github/
+
+# Not needed by the package build
+site/
+tests/
+Dockerfile
+.dockerignore
+
+# Local secrets
+.env
